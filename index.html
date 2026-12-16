@@ -1,0 +1,2993 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090B" />
+  <!-- Wajib strict-origin-when-cross-origin agar YouTube Embed menerima Referer valid & bebas Error 153 -->
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>BRIJ Academy — Portal Belajar &amp; Persiapan CBT (TWK • TIU • TKP)</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & Konfigurasi Dark Mode Class -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* =====================================================================
+       STYLING UTAMA & SHELL FULL-PAGE (MENUTUPI ELEMEN BAWAAN BLOGGER)
+       ===================================================================== */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #brij-app-root {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 999999;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    #brij-screen-host {
+      flex: 1 1 0%;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #brij-particles-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .brij-scroll {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Ambient Glow Latar Belakang Hitam & Kuning Emas */
+    .brij-bg-dark {
+      background-color: #09090B;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(250, 204, 21, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(234, 179, 8, 0.10), transparent 40%);
+      color: #F4F4F5;
+    }
+
+    .brij-bg-light {
+      background-color: #FAFAFA;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(250, 204, 21, 0.20), transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(245, 158, 11, 0.14), transparent 42%);
+      color: #09090B;
+    }
+
+    /* Kartu Glassmorphism Adaptif Mode Gelap & Mode Terang */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(228, 228, 231, 0.9);
+      box-shadow: 0 10px 30px -10px rgba(9, 9, 11, 0.08);
+    }
+
+    .dark .glass-card {
+      background: rgba(24, 24, 27, 0.80);
+      border: 1px solid rgba(250, 204, 21, 0.18);
+      box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-sidebar {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(228, 228, 231, 0.95);
+    }
+
+    .dark .glass-sidebar {
+      background: rgba(15, 15, 18, 0.88);
+      border-right: 1px solid rgba(250, 204, 21, 0.16);
+    }
+
+    .glass-bottom-nav {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(228, 228, 231, 0.95);
+      box-shadow: 0 12px 32px rgba(9, 9, 11, 0.14);
+    }
+
+    .dark .glass-bottom-nav {
+      background: rgba(18, 18, 22, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Custom Scrollbar */
+    .brij-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .brij-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .brij-scroll::-webkit-scrollbar-thumb {
+      background: rgba(161, 161, 170, 0.35);
+      border-radius: 9999px;
+    }
+    .dark .brij-scroll::-webkit-scrollbar-thumb {
+      background: rgba(250, 204, 21, 0.25);
+    }
+
+    /* Animasi Halus */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="m-0 p-0 overflow-hidden antialiased select-none sm:select-auto">
+  <!-- Kontainer Utama Full-Page dengan Host Terpisah untuk Screen, Modal & Toast -->
+  <div id="brij-app-root" class="brij-bg-dark">
+    <div id="brij-screen-host" class="flex-1 flex flex-col overflow-hidden"></div>
+    <div id="brij-modal-host"></div>
+    <div id="brij-toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // KONFIGURASI APLIKASI & SAKLAR DEPLOYMENT
+      // =====================================================================
+      const IS_PREVIEW = false; // Ubah ke true hanya untuk uji coba lokal tanpa koneksi Supabase
+      const SUPABASE_URL = "https://dkzprjolqyzeawvbzedr.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_ol-cJjFOvuSr9TY5pQx3KQ_vUS-98N_";
+
+      // =====================================================================
+      // INISIALISASI PWA (MANIFEST DATA URI)
+      // =====================================================================
+      function initPWA() {
+        try {
+          const svgIcon = encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+              '<rect width="512" height="512" rx="112" fill="#09090B"/>' +
+              '<rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#FACC15" stroke-width="18"/>' +
+              '<text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#FACC15" font-family="sans-serif" font-weight="800" font-size="180">BA</text>' +
+            '</svg>'
+          );
+          const iconUrl = 'data:image/svg+xml;utf8,' + svgIcon;
+          const manifestObj = {
+            name: 'BRIJ Academy — LMS & Persiapan CBT',
+            short_name: 'BRIJ Academy',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#09090B',
+            theme_color: '#FACC15',
+            icons: [
+              { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+              { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+            ]
+          };
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+          document.head.appendChild(manifestLink);
+        } catch (err) {
+          // Abaikan jika dibatasi oleh sandbox iframe
+        }
+      }
+
+      // =====================================================================
+      // PEMUATAN DINAMIS SDK SUPABASE & SHEETJS (EXCEL .XLSX)
+      // =====================================================================
+      let supabaseClient = null;
+
+      function loadExternalScript(id, src, checkFn, errorMsg) {
+        return new Promise(function (resolve, reject) {
+          if (checkFn()) {
+            resolve();
+            return;
+          }
+          const existing = document.getElementById(id);
+          if (existing) {
+            existing.addEventListener('load', function () {
+              if (checkFn()) resolve();
+              else reject(new Error(errorMsg));
+            });
+            existing.addEventListener('error', function () {
+              reject(new Error(errorMsg));
+            });
+            return;
+          }
+          const scriptEl = document.createElement('script');
+          scriptEl.id = id;
+          scriptEl.src = src;
+          scriptEl.onload = function () {
+            if (checkFn()) resolve();
+            else reject(new Error(errorMsg));
+          };
+          scriptEl.onerror = function () {
+            reject(new Error(errorMsg));
+          };
+          document.head.appendChild(scriptEl);
+        });
+      }
+
+      async function getSupabaseClient() {
+        if (IS_PREVIEW) return null;
+        if (supabaseClient) return supabaseClient;
+        if (
+          !SUPABASE_URL ||
+          SUPABASE_URL.indexOf('https://') !== 0 ||
+          !SUPABASE_ANON_KEY ||
+          SUPABASE_ANON_KEY === 'ANON_KEY_ANDA'
+        ) {
+          showToast('Konfigurasi SUPABASE_URL dan SUPABASE_ANON_KEY belum diisi dengan benar.', 'error');
+          return null;
+        }
+        try {
+          await loadExternalScript(
+            'brij-supabase-sdk',
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+            function () { return Boolean(window.supabase && typeof window.supabase.createClient === 'function'); },
+            'Gagal memuat SDK Supabase dari CDN.'
+          );
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          return supabaseClient;
+        } catch (err) {
+          showToast('Gagal memuat SDK Supabase: ' + (err.message || 'Periksa koneksi internet'), 'error');
+          return null;
+        }
+      }
+
+      async function ensureSheetJsLoaded() {
+        await loadExternalScript(
+          'brij-sheetjs-sdk',
+          'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+          function () { return Boolean(window.XLSX && typeof window.XLSX.read === 'function'); },
+          'Gagal memuat library Excel (SheetJS). Pastikan koneksi internet aktif.'
+        );
+        return window.XLSX;
+      }
+
+      // =====================================================================
+      // STATE UTAMA APLIKASI
+      // =====================================================================
+      const savedTheme = (function () {
+        try {
+          return localStorage.getItem('brij_theme') || 'dark';
+        } catch (e) {
+          return 'dark';
+        }
+      })();
+
+      const state = {
+        theme: savedTheme === 'light' ? 'light' : 'dark',
+        authView: 'landing', // 'landing' | 'login'
+        loginError: '',
+        loginIdentifier: '',
+        user: null, // { role: 'student' | 'admin', data: {...} }
+        loading: false,
+        activeMenu: 'dashboard',
+        activeModuleId: null,
+        subjectFilter: 'ALL', // ALL | TWK | TIU | TKP
+        searchQuery: '',
+        progressClassFilter: 'ALL',
+        progressSubjectFilter: 'ALL',
+        subjects: [],
+        modules: [],
+        students: [],
+        progress: [],
+        importPreviewRows: [], // Hasil parsing sementara file Excel peserta
+        importFileName: '',
+        importBusy: false
+      };
+
+      // =====================================================================
+      // HELPER UTILITAS (ESCAPE HTML, THEME, SUBTEST, YOUTUBE EMBED & OVERLAY)
+      // =====================================================================
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function applyThemeClass() {
+        const htmlEl = document.documentElement;
+        const rootEl = document.getElementById('brij-app-root');
+        if (state.theme === 'dark') {
+          htmlEl.classList.add('dark');
+          if (rootEl) {
+            rootEl.classList.add('dark', 'brij-bg-dark');
+            rootEl.classList.remove('brij-bg-light');
+          }
+        } else {
+          htmlEl.classList.remove('dark');
+          if (rootEl) {
+            rootEl.classList.remove('dark', 'brij-bg-dark');
+            rootEl.classList.add('brij-bg-light');
+          }
+        }
+        try {
+          localStorage.setItem('brij_theme', state.theme);
+        } catch (e) {}
+      }
+
+      function toggleTheme() {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyThemeClass();
+        render();
+      }
+
+      function renderThemeToggleBtn(compact) {
+        const isDark = state.theme === 'dark';
+        if (compact) {
+          return (
+            '<button type="button" data-action="toggle-theme" title="Ganti Mode Terang / Gelap"' +
+              ' class="p-2.5 rounded-xl bg-zinc-200/80 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-zinc-800 dark:text-yellow-400 hover:border-yellow-500 transition cursor-pointer">' +
+              '<i data-lucide="' + (isDark ? 'sun' : 'moon') + '" class="w-4 h-4"></i>' +
+            '</button>'
+          );
+        }
+        return (
+          '<button type="button" data-action="toggle-theme"' +
+            ' class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-200/80 dark:bg-zinc-900/90 border border-zinc-300 dark:border-zinc-800 text-xs font-bold text-zinc-800 dark:text-yellow-300 hover:border-yellow-500 transition cursor-pointer">' +
+            '<i data-lucide="' + (isDark ? 'sun' : 'moon') + '" class="w-3.5 h-3.5 text-amber-600 dark:text-yellow-400"></i>' +
+            '<span>' + (isDark ? 'Mode Terang' : 'Mode Gelap') + '</span>' +
+          '</button>'
+        );
+      }
+
+      function detectSubtestCode(subjectName) {
+        const upper = String(subjectName || '').toUpperCase();
+        if (upper.indexOf('TWK') !== -1 || upper.indexOf('WAWASAN KEBANGSAAN') !== -1) return 'TWK';
+        if (upper.indexOf('TIU') !== -1 || upper.indexOf('INTELEGENSIA') !== -1) return 'TIU';
+        if (upper.indexOf('TKP') !== -1 || upper.indexOf('KARAKTERISTIK PRIBADI') !== -1) return 'TKP';
+        return 'SKD';
+      }
+
+      function getSubtestBadgeHtml(code) {
+        const styles = {
+          TWK: 'bg-amber-100 dark:bg-yellow-400/15 text-amber-900 dark:text-yellow-300 border-amber-300 dark:border-yellow-400/35',
+          TIU: 'bg-zinc-900 dark:bg-zinc-800 text-yellow-400 border-zinc-700 dark:border-yellow-400/30',
+          TKP: 'bg-yellow-200/80 dark:bg-amber-500/20 text-zinc-950 dark:text-amber-200 border-yellow-400 dark:border-amber-400/35',
+          SKD: 'bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
+        };
+        const cls = styles[code] || styles.SKD;
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-wide border ' + cls + '">' + escapeHtml(code) + '</span>';
+      }
+
+      function hasValidHttpOrigin() {
+        return (
+          (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+          Boolean(window.location.origin) &&
+          window.location.origin !== 'null'
+        );
+      }
+
+      function extractYoutubeId(url) {
+        if (!url) return '';
+        const clean = String(url).trim();
+        const ytMatch = clean.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        return ytMatch && ytMatch[1] ? ytMatch[1] : '';
+      }
+
+      function convertToEmbedUrl(url) {
+        if (!url) return '';
+        const clean = String(url).trim();
+        const ytId = extractYoutubeId(clean);
+        if (ytId) {
+          // rel=0 -> hanya tampilkan video dari channel yang sama (tidak ada video channel orang lain)
+          // iv_load_policy=3 -> sembunyikan anotasi & kartu rekomendasi pop-up
+          let params = 'rel=0&iv_load_policy=3&playsinline=1&fs=1';
+          // Aktifkan JS API + origin HANYA jika berjalan di domain http/https yang valid agar bebas Error 153
+          if (hasValidHttpOrigin()) {
+            params += '&enablejsapi=1&origin=' + encodeURIComponent(window.location.origin);
+          }
+          return 'https://www.youtube.com/embed/' + ytId + '?' + params;
+        }
+        // Google Drive /file/d/ID/view -> /preview
+        const gdMatch = clean.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (gdMatch && gdMatch[1]) {
+          return 'https://drive.google.com/file/d/' + gdMatch[1] + '/preview';
+        }
+        return clean;
+      }
+
+      // =====================================================================
+      // KONTROL YOUTUBE IFRAME API (TUTUP REKOMENDASI SAAT JEDA & SELESAI)
+      // =====================================================================
+      let activeYtPlayer = null;
+
+      function destroyYoutubePlayer() {
+        if (activeYtPlayer && typeof activeYtPlayer.destroy === 'function') {
+          try { activeYtPlayer.destroy(); } catch (e) {}
+        }
+        activeYtPlayer = null;
+      }
+
+      function loadYoutubeIframeApi() {
+        return new Promise(function (resolve) {
+          if (window.YT && typeof window.YT.Player === 'function') {
+            resolve(window.YT);
+            return;
+          }
+          const prevReady = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = function () {
+            if (typeof prevReady === 'function') {
+              try { prevReady(); } catch (e) {}
+            }
+            resolve(window.YT);
+          };
+          if (!document.getElementById('brij-yt-iframe-api')) {
+            const tag = document.createElement('script');
+            tag.id = 'brij-yt-iframe-api';
+            tag.src = 'https://www.youtube.com/iframe_api';
+            document.head.appendChild(tag);
+          }
+        });
+      }
+
+      function showYoutubeOverlayMode(mode) {
+        const endOverlay = document.getElementById('brij-yt-end-overlay');
+        const pauseOverlay = document.getElementById('brij-yt-pause-overlay');
+        if (endOverlay) {
+          if (mode === 'ended') {
+            endOverlay.classList.remove('hidden');
+            endOverlay.classList.add('flex');
+          } else {
+            endOverlay.classList.add('hidden');
+            endOverlay.classList.remove('flex');
+          }
+        }
+        if (pauseOverlay) {
+          if (mode === 'paused') {
+            pauseOverlay.classList.remove('hidden');
+            pauseOverlay.classList.add('flex');
+          } else {
+            pauseOverlay.classList.add('hidden');
+            pauseOverlay.classList.remove('flex');
+          }
+        }
+        if (mode === 'ended' || mode === 'paused') {
+          refreshIcons();
+        }
+      }
+
+      function initYoutubePlayerOverlay() {
+        destroyYoutubePlayer();
+        if (!hasValidHttpOrigin()) return;
+        const iframeEl = document.getElementById('brij-yt-iframe');
+        if (!iframeEl) return;
+
+        loadYoutubeIframeApi().then(function (YT) {
+          if (!YT || !document.getElementById('brij-yt-iframe')) return;
+          try {
+            activeYtPlayer = new YT.Player('brij-yt-iframe', {
+              events: {
+                onStateChange: function (event) {
+                  if (!event) return;
+                  // 0 = ENDED (tutup seluruh rekomendasi akhir YouTube)
+                  // 2 = PAUSED (tutup rak "Video lainnya" saat video dijeda)
+                  // 1 = PLAYING / 3 = BUFFERING (sembunyikan overlay)
+                  if (event.data === 0) {
+                    showYoutubeOverlayMode('ended');
+                  } else if (event.data === 2) {
+                    showYoutubeOverlayMode('paused');
+                  } else if (event.data === 1 || event.data === 3) {
+                    showYoutubeOverlayMode('none');
+                  }
+                }
+              }
+            });
+          } catch (e) {}
+        });
+      }
+
+      function resumeYoutubeVideo() {
+        showYoutubeOverlayMode('none');
+        if (activeYtPlayer && typeof activeYtPlayer.playVideo === 'function') {
+          try { activeYtPlayer.playVideo(); } catch (e) {}
+        }
+      }
+
+      function replayYoutubeVideo() {
+        showYoutubeOverlayMode('none');
+        if (activeYtPlayer && typeof activeYtPlayer.seekTo === 'function') {
+          try {
+            activeYtPlayer.seekTo(0, true);
+            activeYtPlayer.playVideo();
+          } catch (e) {}
+        }
+      }
+
+      function formatDateTime(iso) {
+        if (!iso) return '-';
+        try {
+          const d = new Date(iso);
+          return d.toLocaleDateString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (e) {
+          return '-';
+        }
+      }
+
+      function getStudentModuleProgress(moduleId) {
+        if (!state.user || state.user.role !== 'student') return null;
+        return state.progress.find(function (p) {
+          return p.student_id === state.user.data.id && p.module_id === moduleId;
+        }) || null;
+      }
+
+      // =====================================================================
+      // TOAST NOTIFICATION & CUSTOM MODAL (PENGGANTI ALERT / CONFIRM)
+      // =====================================================================
+      function showToast(message, type) {
+        const container = document.getElementById('brij-toast-container');
+        if (!container) return;
+        const bgMap = {
+          success: 'bg-zinc-900 dark:bg-zinc-900 border-emerald-500 text-emerald-300',
+          error: 'bg-zinc-900 dark:bg-zinc-900 border-red-500 text-red-300',
+          info: 'bg-zinc-900 dark:bg-zinc-900 border-yellow-400 text-yellow-300'
+        };
+        const toast = document.createElement('div');
+        toast.className =
+          'px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-fade-up ' +
+          (bgMap[type] || bgMap.info);
+        toast.innerHTML =
+          '<span class="w-2 h-2 rounded-full bg-current shrink-0"></span>' +
+          '<span>' + escapeHtml(message) + '</span>';
+        container.appendChild(toast);
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(function () {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 260);
+        }, 3200);
+      }
+
+      function openModal(title, bodyHtml, maxWidthClass) {
+        const host = document.getElementById('brij-modal-host');
+        if (!host) return;
+        const widthCls = maxWidthClass || 'max-w-lg';
+        host.innerHTML =
+          '<div class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-up" data-action="close-modal-backdrop">' +
+            '<div class="glass-card w-full ' + widthCls + ' rounded-3xl p-6 max-h-[90vh] overflow-y-auto brij-scroll">' +
+              '<div class="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-zinc-200 dark:border-zinc-800">' +
+                '<h3 class="text-base sm:text-lg font-extrabold text-zinc-950 dark:text-zinc-50">' + escapeHtml(title) + '</h3>' +
+                '<button type="button" data-action="close-modal" class="p-2 rounded-xl bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 cursor-pointer">' +
+                  '<i data-lucide="x" class="w-4 h-4"></i>' +
+                '</button>' +
+              '</div>' +
+              bodyHtml +
+            '</div>' +
+          '</div>';
+        refreshIcons();
+      }
+
+      function closeModal() {
+        const host = document.getElementById('brij-modal-host');
+        if (host) host.innerHTML = '';
+        state.importPreviewRows = [];
+        state.importFileName = '';
+        state.importBusy = false;
+      }
+
+      // =====================================================================
+      // DATA DUMMY MINIMALIS (HANYA AKTIF SAAT IS_PREVIEW === true)
+      // =====================================================================
+      function initPreviewDataIfNeeded() {
+        if (!IS_PREVIEW) return;
+        if (state.subjects.length === 0) {
+          state.subjects = [
+            {
+              id: 'sub-twk-01',
+              name: 'TWK — Tes Wawasan Kebangsaan',
+              description: 'Penguatan materi Nasionalisme, Integritas, Bela Negara, Pilar Negara, dan Bahasa Negara.',
+              created_at: new Date().toISOString()
+            },
+            {
+              id: 'sub-tiu-02',
+              name: 'TIU — Tes Intelegensia Umum',
+              description: 'Kemampuan Verbal (Analogi, Silogisme, Analitis), Numerik, dan Figural.',
+              created_at: new Date().toISOString()
+            },
+            {
+              id: 'sub-tkp-03',
+              name: 'TKP — Tes Karakteristik Pribadi',
+              description: 'Pelayanan Publik, Jejaring Kerja, Sosial Budaya, TIK, Profesionalisme, dan Anti Radikalisme.',
+              created_at: new Date().toISOString()
+            }
+          ];
+        }
+        if (state.modules.length === 0) {
+          state.modules = [
+            {
+              id: 'mod-01',
+              subject_id: 'sub-twk-01',
+              order_number: 1,
+              title: 'Pertemuan 1: Implementasi Pancasila & UUD 1945 dalam Soal HOTS',
+              description: 'Bedah pola soal penalaran TWK terkini beserta studi kasus pengamalan sila-sila Pancasila.',
+              video_embed_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+              material_url: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view',
+              cbt_url: 'https://example.com/cbt-twk-pertemuan-1',
+              is_active: true,
+              created_at: new Date().toISOString()
+            },
+            {
+              id: 'mod-02',
+              subject_id: 'sub-tiu-02',
+              order_number: 1,
+              title: 'Pertemuan 1: Trik Cepat Penalaran Logis (Silogisme) & Analitis',
+              description: 'Teknik menarik kesimpulan premis secara akurat di bawah 45 detik per soal.',
+              video_embed_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+              material_url: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view',
+              cbt_url: 'https://example.com/cbt-tiu-pertemuan-1',
+              is_active: true,
+              created_at: new Date().toISOString()
+            }
+          ];
+        }
+        if (state.students.length === 0) {
+          state.students = [
+            {
+              id: 'stu-01',
+              username: '2026001',
+              password: '123',
+              full_name: 'Andi Saputra',
+              class_name: 'Batch Intensif SKD A',
+              is_active: true,
+              created_at: new Date().toISOString()
+            },
+            {
+              id: 'stu-02',
+              username: '2026002',
+              password: '123',
+              full_name: 'Siti Rahmawati',
+              class_name: 'Batch Intensif SKD B',
+              is_active: true,
+              created_at: new Date().toISOString()
+            }
+          ];
+        }
+        if (state.progress.length === 0) {
+          state.progress = [
+            {
+              id: 'prog-01',
+              student_id: 'stu-01',
+              module_id: 'mod-01',
+              is_completed: true,
+              cbt_clicked: true,
+              last_accessed_at: new Date().toISOString()
+            }
+          ];
+        }
+      }
+
+      // =====================================================================
+      // SINKRONISASI DATA SUPABASE (SAAT IS_PREVIEW === false)
+      // =====================================================================
+      async function loadAllData() {
+        if (IS_PREVIEW) {
+          initPreviewDataIfNeeded();
+          return;
+        }
+        const sb = await getSupabaseClient();
+        if (!sb) return;
+        try {
+          const isAdmin = state.user && state.user.role === 'admin';
+          const studentId = state.user && state.user.role === 'student' && state.user.data ? state.user.data.id : null;
+
+          const queries = [
+            sb.from('subjects').select('*').order('created_at', { ascending: true }),
+            sb.from('modules').select('*').order('order_number', { ascending: true }),
+            isAdmin
+              ? sb.from('students').select('*').order('created_at', { ascending: false })
+              : Promise.resolve({ data: [], error: null }),
+            studentId
+              ? sb.from('student_progress').select('*').eq('student_id', studentId)
+              : sb.from('student_progress').select('*')
+          ];
+
+          const [subRes, modRes, stuRes, progRes] = await Promise.all(queries);
+
+          if (subRes.error) throw subRes.error;
+          if (modRes.error) throw modRes.error;
+          if (stuRes.error) throw stuRes.error;
+          if (progRes.error) throw progRes.error;
+
+          state.subjects = subRes.data || [];
+          state.modules = modRes.data || [];
+          state.students = stuRes.data || [];
+          state.progress = progRes.data || [];
+        } catch (err) {
+          showToast('Gagal memuat data dari Supabase: ' + (err.message || 'Kesalahan jaringan'), 'error');
+        }
+      }
+
+      // =====================================================================
+      // AUTENTIKASI HYBRID TUNGGAL (ADMIN VIA SUPABASE AUTH, PESERTA VIA TABEL)
+      // =====================================================================
+      async function handleUnifiedLogin(identifier, password) {
+        const idClean = String(identifier || '').trim();
+        const passClean = String(password || '').trim();
+        state.loginIdentifier = idClean;
+        state.loginError = '';
+
+        if (!idClean || !passClean) {
+          state.loginError = 'Masukkan Username/Email dan Password terlebih dahulu.';
+          showToast(state.loginError, 'error');
+          render();
+          return;
+        }
+
+        const isEmail = idClean.indexOf('@') !== -1;
+        state.loading = true;
+        render();
+
+        try {
+          if (IS_PREVIEW) {
+            initPreviewDataIfNeeded();
+            if (isEmail) {
+              state.user = {
+                role: 'admin',
+                data: { id: 'admin-demo', email: idClean }
+              };
+              state.activeMenu = 'overview';
+              state.loginError = '';
+              showToast('Berhasil masuk sebagai Admin (Mode Preview).', 'success');
+            } else {
+              const found = state.students.find(function (s) {
+                return s.username.toLowerCase() === idClean.toLowerCase() && s.password === passClean && s.is_active;
+              });
+              if (!found) {
+                throw new Error('Username atau password peserta tidak cocok (Coba: 2026001 / 123).');
+              }
+              state.user = { role: 'student', data: found };
+              state.activeMenu = 'dashboard';
+              state.loginError = '';
+              showToast('Selamat datang, ' + found.full_name + '!', 'success');
+            }
+            state.loading = false;
+            render();
+            return;
+          }
+
+          // MODE PRODUKSI (100% SUPABASE)
+          const sb = await getSupabaseClient();
+          if (!sb) {
+            state.loginError = 'Konfigurasi Supabase belum diisi dengan benar.';
+            state.loading = false;
+            render();
+            return;
+          }
+
+          if (isEmail) {
+            const { data, error } = await sb.auth.signInWithPassword({
+              email: idClean,
+              password: passClean
+            });
+            if (error) throw new Error(error.message || 'Login Admin gagal.');
+            state.user = { role: 'admin', data: data.user };
+            state.activeMenu = 'overview';
+            state.loginError = '';
+            await loadAllData();
+            showToast('Login Admin berhasil!', 'success');
+          } else {
+            const { data, error } = await sb
+              .from('students')
+              .select('*')
+              .eq('username', idClean)
+              .eq('password', passClean)
+              .eq('is_active', true)
+              .maybeSingle();
+
+            if (error) throw new Error(error.message);
+            if (!data) throw new Error('Username atau password peserta salah, atau akun nonaktif.');
+
+            state.user = { role: 'student', data: data };
+            state.activeMenu = 'dashboard';
+            state.loginError = '';
+            try {
+              localStorage.setItem('brij_student_session', JSON.stringify(data));
+            } catch (e) {}
+            await loadAllData();
+            showToast('Selamat datang kembali, ' + data.full_name + '!', 'success');
+          }
+        } catch (err) {
+          state.loginError = err.message || 'Gagal masuk ke sistem.';
+          showToast(state.loginError, 'error');
+        } finally {
+          state.loading = false;
+          render();
+        }
+      }
+
+      async function handleQuickDemoLogin(role) {
+        if (!IS_PREVIEW) return;
+        initPreviewDataIfNeeded();
+        if (role === 'admin') {
+          state.user = {
+            role: 'admin',
+            data: { id: 'admin-demo', email: 'admin@brijacademy.id' }
+          };
+          state.activeMenu = 'overview';
+          showToast('Masuk cepat sebagai Admin BRIJ Academy.', 'success');
+        } else {
+          const stu = state.students[0];
+          state.user = { role: 'student', data: stu };
+          state.activeMenu = 'dashboard';
+          showToast('Masuk cepat sebagai ' + stu.full_name + '.', 'success');
+        }
+        render();
+      }
+
+      async function handleLogout() {
+        if (!IS_PREVIEW) {
+          const sb = await getSupabaseClient();
+          if (sb && state.user && state.user.role === 'admin') {
+            try { await sb.auth.signOut(); } catch (e) {}
+          }
+          try { localStorage.removeItem('brij_student_session'); } catch (e) {}
+        }
+        destroyYoutubePlayer();
+        state.user = null;
+        state.activeModuleId = null;
+        state.authView = 'landing';
+        state.subjects = [];
+        state.modules = [];
+        state.students = [];
+        state.progress = [];
+        showToast('Anda telah keluar dari BRIJ Academy.', 'info');
+        render();
+      }
+
+      async function restoreSessionOnBoot() {
+        if (IS_PREVIEW) return;
+        const sb = await getSupabaseClient();
+        if (!sb) return;
+        try {
+          const { data } = await sb.auth.getSession();
+          if (data && data.session && data.session.user) {
+            state.user = { role: 'admin', data: data.session.user };
+            state.activeMenu = 'overview';
+            await loadAllData();
+            return;
+          }
+          const rawStu = localStorage.getItem('brij_student_session');
+          if (rawStu) {
+            const parsed = JSON.parse(rawStu);
+            if (parsed && parsed.id) {
+              const { data: freshStu } = await sb
+                .from('students')
+                .select('*')
+                .eq('id', parsed.id)
+                .eq('is_active', true)
+                .maybeSingle();
+              if (freshStu) {
+                state.user = { role: 'student', data: freshStu };
+                state.activeMenu = 'dashboard';
+                await loadAllData();
+              } else {
+                localStorage.removeItem('brij_student_session');
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      // =====================================================================
+      // OPERASI PROGRES BELAJAR & CBT (PESERTA)
+      // =====================================================================
+      async function toggleModuleComplete(moduleId) {
+        if (!state.user || state.user.role !== 'student') return;
+        const studentId = state.user.data.id;
+        const existing = getStudentModuleProgress(moduleId);
+        const nextCompleted = existing ? !existing.is_completed : true;
+        const nowIso = new Date().toISOString();
+
+        try {
+          if (IS_PREVIEW) {
+            if (existing) {
+              existing.is_completed = nextCompleted;
+              existing.last_accessed_at = nowIso;
+            } else {
+              state.progress.push({
+                id: 'prog-' + Date.now(),
+                student_id: studentId,
+                module_id: moduleId,
+                is_completed: true,
+                cbt_clicked: false,
+                last_accessed_at: nowIso
+              });
+            }
+            showToast(nextCompleted ? 'Modul ditandai selesai dipelajari!' : 'Status selesai dibatalkan.', 'success');
+            render();
+            return;
+          }
+
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          const payload = {
+            student_id: studentId,
+            module_id: moduleId,
+            is_completed: nextCompleted,
+            cbt_clicked: existing ? existing.cbt_clicked : false,
+            last_accessed_at: nowIso
+          };
+          const { error } = await sb
+            .from('student_progress')
+            .upsert(payload, { onConflict: 'student_id,module_id' });
+          if (error) throw error;
+          await loadAllData();
+          showToast(nextCompleted ? 'Progres tersimpan di Supabase!' : 'Status selesai diperbarui.', 'success');
+          render();
+        } catch (err) {
+          showToast('Gagal menyimpan progres: ' + (err.message || 'Kesalahan jaringan'), 'error');
+        }
+      }
+
+      async function markCbtClicked(moduleId) {
+        if (!state.user || state.user.role !== 'student') return;
+        const studentId = state.user.data.id;
+        const existing = getStudentModuleProgress(moduleId);
+        const nowIso = new Date().toISOString();
+
+        try {
+          if (IS_PREVIEW) {
+            if (existing) {
+              existing.cbt_clicked = true;
+              existing.last_accessed_at = nowIso;
+            } else {
+              state.progress.push({
+                id: 'prog-' + Date.now(),
+                student_id: studentId,
+                module_id: moduleId,
+                is_completed: false,
+                cbt_clicked: true,
+                last_accessed_at: nowIso
+              });
+            }
+            render();
+            return;
+          }
+
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          const payload = {
+            student_id: studentId,
+            module_id: moduleId,
+            is_completed: existing ? existing.is_completed : false,
+            cbt_clicked: true,
+            last_accessed_at: nowIso
+          };
+          await sb.from('student_progress').upsert(payload, { onConflict: 'student_id,module_id' });
+          await loadAllData();
+          render();
+        } catch (e) {}
+      }
+
+      // =====================================================================
+      // FITUR UNDUH TEMPLATE EXCEL (.XLSX) & IMPOR PESERTA MASSAL
+      // =====================================================================
+      async function downloadStudentExcelTemplate() {
+        try {
+          const XLSX = await ensureSheetJsLoaded();
+          const sampleRows = [
+            {
+              'Nama Lengkap': 'Budi Santoso',
+              'Kelas / Batch': 'Batch Intensif SKD A',
+              'Username': '2026003',
+              'Password': 'brij2026',
+              'Status Aktif': 'AKTIF'
+            },
+            {
+              'Nama Lengkap': 'Nadia Putri Lestari',
+              'Kelas / Batch': 'Batch Intensif SKD B',
+              'Username': '2026004',
+              'Password': 'brij2026',
+              'Status Aktif': 'AKTIF'
+            }
+          ];
+
+          const guideRows = [
+            { 'Kolom': 'Nama Lengkap', 'Wajib': 'Ya', 'Keterangan': 'Nama lengkap peserta yang tampil di dasbor belajar.' },
+            { 'Kolom': 'Kelas / Batch', 'Wajib': 'Opsional', 'Keterangan': 'Nama kelas/batch bimbingan (contoh: Batch Intensif SKD A).' },
+            { 'Kolom': 'Username', 'Wajib': 'Ya (Unik)', 'Keterangan': 'NIS / ID login peserta. TIDAK BOLEH mengandung simbol @.' },
+            { 'Kolom': 'Password', 'Wajib': 'Ya', 'Keterangan': 'Kata sandi login peserta ke portal BRIJ Academy.' },
+            { 'Kolom': 'Status Aktif', 'Wajib': 'Opsional', 'Keterangan': 'Isi AKTIF / YA / TRUE (atau NONAKTIF untuk menonaktifkan akun).' }
+          ];
+
+          const wb = XLSX.utils.book_new();
+          const wsData = XLSX.utils.json_to_sheet(sampleRows);
+          wsData['!cols'] = [{ wch: 28 }, { wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
+          XLSX.utils.book_append_sheet(wb, wsData, 'Data_Peserta');
+
+          const wsGuide = XLSX.utils.json_to_sheet(guideRows);
+          wsGuide['!cols'] = [{ wch: 18 }, { wch: 14 }, { wch: 58 }];
+          XLSX.utils.book_append_sheet(wb, wsGuide, 'Panduan_Pengisian');
+
+          XLSX.writeFile(wb, 'Template_Impor_Peserta_BRIJ_Academy.xlsx');
+          showToast('Template Excel (.xlsx) berhasil diunduh!', 'success');
+        } catch (err) {
+          showToast('Gagal membuat file Excel: ' + (err.message || 'Kesalahan browser'), 'error');
+        }
+      }
+
+      function normalizeColumnKey(rawKey) {
+        return String(rawKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      }
+
+      function parseActiveFlag(val) {
+        if (val === undefined || val === null || String(val).trim() === '') return true;
+        const clean = String(val).trim().toLowerCase();
+        if (['tidak', 'nonaktif', 'no', 'false', '0', 'off'].indexOf(clean) !== -1) return false;
+        return true;
+      }
+
+      async function handleExcelFileSelected(file) {
+        if (!file) return;
+        try {
+          const XLSX = await ensureSheetJsLoaded();
+          const arrayBuffer = await file.arrayBuffer();
+          const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          if (!firstSheetName) {
+            showToast('File Excel tidak memiliki sheet data.', 'error');
+            return;
+          }
+
+          const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '' });
+          if (!rawRows || rawRows.length === 0) {
+            showToast('File Excel kosong. Silakan isi minimal 1 baris peserta.', 'error');
+            return;
+          }
+
+          const existingUsernames = new Set(
+            state.students.map(function (s) { return String(s.username || '').trim().toLowerCase(); })
+          );
+          const seenInFile = new Set();
+
+          const parsed = rawRows.map(function (row, idx) {
+            const mapped = {};
+            Object.keys(row).forEach(function (k) {
+              mapped[normalizeColumnKey(k)] = row[k];
+            });
+
+            const fullName = String(
+              mapped.namalengkap || mapped.nama || mapped.fullname || mapped.peserta || ''
+            ).trim();
+            const className = String(
+              mapped.kelasbatch || mapped.kelas || mapped.batch || mapped.classname || ''
+            ).trim();
+            const username = String(
+              mapped.username || mapped.nis || mapped.idpeserta || mapped.userid || ''
+            ).trim();
+            const password = String(
+              mapped.password || mapped.sandi || mapped.katasandi || mapped.pass || ''
+            ).trim();
+            const isActive = parseActiveFlag(
+              mapped.statusaktif !== undefined ? mapped.statusaktif : (mapped.status !== undefined ? mapped.status : mapped.isactive)
+            );
+
+            const errors = [];
+            if (!fullName) errors.push('Nama kosong');
+            if (!username) errors.push('Username kosong');
+            if (username.indexOf('@') !== -1) errors.push('Username dilarang pakai @');
+            if (!password) errors.push('Password kosong');
+
+            const lowerU = username.toLowerCase();
+            if (lowerU) {
+              if (seenInFile.has(lowerU)) {
+                errors.push('Duplikat di file Excel');
+              } else {
+                seenInFile.add(lowerU);
+              }
+            }
+
+            const isUpdate = Boolean(lowerU && existingUsernames.has(lowerU));
+            return {
+              rowNumber: idx + 2,
+              full_name: fullName,
+              class_name: className,
+              username: username,
+              password: password,
+              is_active: isActive,
+              isValid: errors.length === 0,
+              isUpdate: isUpdate,
+              errorText: errors.join(', ')
+            };
+          });
+
+          state.importPreviewRows = parsed;
+          state.importFileName = file.name;
+          renderImportModalContent();
+        } catch (err) {
+          showToast('Gagal membaca file Excel: ' + (err.message || 'Format file tidak didukung'), 'error');
+        }
+      }
+
+      async function executeBulkImportStudents() {
+        const validRows = state.importPreviewRows.filter(function (r) { return r.isValid; });
+        if (validRows.length === 0) {
+          showToast('Tidak ada baris peserta valid untuk diimpor.', 'error');
+          return;
+        }
+
+        state.importBusy = true;
+        renderImportModalContent();
+
+        try {
+          const payloads = validRows.map(function (r) {
+            return {
+              full_name: r.full_name,
+              class_name: r.class_name,
+              username: r.username,
+              password: r.password,
+              is_active: r.is_active
+            };
+          });
+
+          if (IS_PREVIEW) {
+            payloads.forEach(function (item) {
+              const existing = state.students.find(function (s) {
+                return s.username.toLowerCase() === item.username.toLowerCase();
+              });
+              if (existing) {
+                Object.assign(existing, item);
+              } else {
+                state.students.unshift(
+                  Object.assign({ id: 'stu-' + Date.now() + '-' + Math.floor(Math.random() * 1000), created_at: new Date().toISOString() }, item)
+                );
+              }
+            });
+            closeModal();
+            showToast(payloads.length + ' akun peserta berhasil diimpor (Mode Preview)!', 'success');
+            render();
+            return;
+          }
+
+          const sb = await getSupabaseClient();
+          if (!sb) {
+            state.importBusy = false;
+            renderImportModalContent();
+            return;
+          }
+
+          // Upsert per batch 100 baris berdasarkan kolom unik username agar aman untuk ratusan peserta
+          const chunkSize = 100;
+          for (let i = 0; i < payloads.length; i += chunkSize) {
+            const chunk = payloads.slice(i, i + chunkSize);
+            const { error } = await sb
+              .from('students')
+              .upsert(chunk, { onConflict: 'username' });
+            if (error) throw error;
+          }
+
+          await loadAllData();
+          closeModal();
+          showToast(payloads.length + ' akun peserta berhasil diimpor ke Supabase!', 'success');
+          render();
+        } catch (err) {
+          state.importBusy = false;
+          renderImportModalContent();
+          showToast('Gagal mengimpor peserta: ' + (err.message || 'Kesalahan database'), 'error');
+        }
+      }
+
+      function renderImportModalContent() {
+        const rows = state.importPreviewRows || [];
+        const validCount = rows.filter(function (r) { return r.isValid; }).length;
+        const invalidCount = rows.length - validCount;
+        const updateCount = rows.filter(function (r) { return r.isValid && r.isUpdate; }).length;
+
+        const previewHtml = rows.length > 0 ? (
+          '<div class="space-y-3">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs">' +
+              '<div class="font-bold text-zinc-800 dark:text-zinc-200 truncate max-w-[240px]">File: ' + escapeHtml(state.importFileName) + '</div>' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold">' + validCount + ' Valid</span>' +
+                (updateCount > 0 ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 font-bold">' + updateCount + ' Perbarui</span>' : '') +
+                (invalidCount > 0 ? '<span class="px-2.5 py-0.5 rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 font-bold">' + invalidCount + ' Dilewati</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="max-h-60 overflow-y-auto brij-scroll rounded-xl border border-zinc-200 dark:border-zinc-800">' +
+              '<table class="w-full text-left border-collapse text-xs">' +
+                '<thead>' +
+                  '<tr class="bg-zinc-100 dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-bold uppercase text-zinc-500">' +
+                    '<th class="py-2 px-3">Baris</th>' +
+                    '<th class="py-2 px-3">Nama &amp; Batch</th>' +
+                    '<th class="py-2 px-3">Username</th>' +
+                    '<th class="py-2 px-3">Validasi</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody>' +
+                  rows.map(function (r) {
+                    return (
+                      '<tr class="border-b border-zinc-200/70 dark:border-zinc-800/70">' +
+                        '<td class="py-2 px-3 font-mono text-zinc-500">' + r.rowNumber + '</td>' +
+                        '<td class="py-2 px-3">' +
+                          '<div class="font-bold text-zinc-900 dark:text-zinc-100">' + escapeHtml(r.full_name || '-') + '</div>' +
+                          '<div class="text-[10px] text-zinc-500">' + escapeHtml(r.class_name || 'Umum') + '</div>' +
+                        '</td>' +
+                        '<td class="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300">' + escapeHtml(r.username || '-') + '</td>' +
+                        '<td class="py-2 px-3">' +
+                          (r.isValid
+                            ? (r.isUpdate
+                                ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 text-[10px] font-bold">Perbarui Akun</span>'
+                                : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">Baru</span>')
+                            : '<span class="text-[11px] font-bold text-red-600 dark:text-red-400">' + escapeHtml(r.errorText) + '</span>') +
+                        '</td>' +
+                      '</tr>'
+                    );
+                  }).join('') +
+                '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>'
+        ) : '';
+
+        openModal(
+          'Impor Peserta Massal dari Excel',
+          '<div class="space-y-4">' +
+            '<div class="p-4 rounded-2xl bg-amber-100/80 dark:bg-yellow-400/10 border border-amber-300 dark:border-yellow-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<div class="space-y-0.5">' +
+                '<div class="text-xs font-extrabold text-amber-900 dark:text-yellow-300">Langkah 1: Gunakan Template Resmi</div>' +
+                '<p class="text-[11px] text-zinc-700 dark:text-zinc-400">Format kolom: Nama Lengkap, Kelas / Batch, Username, Password, Status Aktif.</p>' +
+              '</div>' +
+              '<button type="button" data-action="download-student-template"' +
+                ' class="px-3.5 py-2 rounded-xl bg-zinc-900 dark:bg-yellow-400 hover:bg-zinc-800 dark:hover:bg-yellow-300 text-yellow-400 dark:text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer">' +
+                '<i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Template (.xlsx)' +
+              '</button>' +
+            '</div>' +
+
+            '<label class="block p-6 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-yellow-500 dark:hover:border-yellow-400 bg-white/70 dark:bg-zinc-950/60 text-center cursor-pointer transition">' +
+              '<input type="file" data-file="import-students" accept=".xlsx,.xls,.csv" class="hidden" />' +
+              '<i data-lucide="upload-cloud" class="w-8 h-8 text-amber-600 dark:text-yellow-400 mx-auto mb-2"></i>' +
+              '<div class="text-xs sm:text-sm font-extrabold text-zinc-900 dark:text-zinc-100">Klik untuk pilih file Excel (.xlsx, .xls, atau .csv)</div>' +
+              '<p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Username yang sudah ada di database akan otomatis diperbarui datanya.</p>' +
+            '</label>' +
+
+            previewHtml +
+
+            '<div class="flex justify-end gap-2.5 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Tutup</button>' +
+              '<button type="button" data-action="execute-import-students" ' + (validCount === 0 || state.importBusy ? 'disabled' : '') +
+                ' class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 disabled:opacity-50 text-xs font-extrabold text-zinc-950 inline-flex items-center gap-1.5 cursor-pointer">' +
+                '<i data-lucide="check-circle-2" class="w-4 h-4"></i> ' + (state.importBusy ? 'Menyimpan...' : ('Impor ' + validCount + ' Peserta Valid')) +
+              '</button>' +
+            '</div>' +
+          '</div>',
+          'max-w-2xl'
+        );
+      }
+
+      // =====================================================================
+      // OPERASI CRUD ADMIN (MATA PELAJARAN, MODUL & PESERTA)
+      // =====================================================================
+      async function saveSubject(formObj) {
+        const id = formObj.id;
+        const payload = {
+          name: String(formObj.name || '').trim(),
+          description: String(formObj.description || '').trim()
+        };
+        if (!payload.name) {
+          showToast('Nama subtes / mata pelajaran wajib diisi.', 'error');
+          return;
+        }
+
+        try {
+          if (IS_PREVIEW) {
+            if (id) {
+              const target = state.subjects.find(function (s) { return s.id === id; });
+              if (target) Object.assign(target, payload);
+            } else {
+              state.subjects.push(Object.assign({ id: 'sub-' + Date.now(), created_at: new Date().toISOString() }, payload));
+            }
+            closeModal();
+            showToast('Subtes berhasil disimpan.', 'success');
+            render();
+            return;
+          }
+
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          if (id) {
+            const { error } = await sb.from('subjects').update(payload).eq('id', id);
+            if (error) throw error;
+          } else {
+            const { error } = await sb.from('subjects').insert([payload]);
+            if (error) throw error;
+          }
+          await loadAllData();
+          closeModal();
+          showToast('Subtes tersimpan di Supabase.', 'success');
+          render();
+        } catch (err) {
+          showToast('Gagal menyimpan subtes: ' + err.message, 'error');
+        }
+      }
+
+      async function saveModule(formObj) {
+        const id = formObj.id;
+        const payload = {
+          subject_id: formObj.subject_id,
+          order_number: parseInt(formObj.order_number, 10) || 1,
+          title: String(formObj.title || '').trim(),
+          description: String(formObj.description || '').trim(),
+          video_embed_url: String(formObj.video_embed_url || '').trim(),
+          material_url: String(formObj.material_url || '').trim(),
+          cbt_url: String(formObj.cbt_url || '').trim(),
+          is_active: formObj.is_active === 'on'
+        };
+        if (!payload.subject_id || !payload.title) {
+          showToast('Subtes dan Judul Modul wajib diisi.', 'error');
+          return;
+        }
+
+        try {
+          if (IS_PREVIEW) {
+            if (id) {
+              const target = state.modules.find(function (m) { return m.id === id; });
+              if (target) Object.assign(target, payload);
+            } else {
+              state.modules.push(Object.assign({ id: 'mod-' + Date.now(), created_at: new Date().toISOString() }, payload));
+            }
+            closeModal();
+            showToast('Modul pembelajaran berhasil disimpan.', 'success');
+            render();
+            return;
+          }
+
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          if (id) {
+            const { error } = await sb.from('modules').update(payload).eq('id', id);
+            if (error) throw error;
+          } else {
+            const { error } = await sb.from('modules').insert([payload]);
+            if (error) throw error;
+          }
+          await loadAllData();
+          closeModal();
+          showToast('Modul tersimpan di Supabase.', 'success');
+          render();
+        } catch (err) {
+          showToast('Gagal menyimpan modul: ' + err.message, 'error');
+        }
+      }
+
+      async function saveStudent(formObj) {
+        const id = formObj.id;
+        const payload = {
+          full_name: String(formObj.full_name || '').trim(),
+          class_name: String(formObj.class_name || '').trim(),
+          username: String(formObj.username || '').trim(),
+          password: String(formObj.password || '').trim(),
+          is_active: formObj.is_active === 'on'
+        };
+        if (!payload.full_name || !payload.username || !payload.password) {
+          showToast('Nama lengkap, Username/NIS, dan Password wajib diisi.', 'error');
+          return;
+        }
+        if (payload.username.indexOf('@') !== -1) {
+          showToast('Username peserta tidak boleh mengandung simbol @ (khusus email Admin).', 'error');
+          return;
+        }
+
+        try {
+          if (IS_PREVIEW) {
+            if (id) {
+              const target = state.students.find(function (s) { return s.id === id; });
+              if (target) Object.assign(target, payload);
+            } else {
+              state.students.unshift(Object.assign({ id: 'stu-' + Date.now(), created_at: new Date().toISOString() }, payload));
+            }
+            closeModal();
+            showToast('Data peserta berhasil disimpan.', 'success');
+            render();
+            return;
+          }
+
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          if (id) {
+            const { error } = await sb.from('students').update(payload).eq('id', id);
+            if (error) throw error;
+          } else {
+            const { error } = await sb.from('students').insert([payload]);
+            if (error) throw error;
+          }
+          await loadAllData();
+          closeModal();
+          showToast('Akun peserta tersimpan di Supabase.', 'success');
+          render();
+        } catch (err) {
+          showToast('Gagal menyimpan peserta: ' + err.message, 'error');
+        }
+      }
+
+      async function deleteEntity(entityType, id) {
+        const tableMap = { subject: 'subjects', module: 'modules', student: 'students' };
+        const table = tableMap[entityType];
+        if (!table) return;
+
+        try {
+          if (IS_PREVIEW) {
+            if (entityType === 'subject') {
+              state.subjects = state.subjects.filter(function (s) { return s.id !== id; });
+              state.modules = state.modules.filter(function (m) { return m.subject_id !== id; });
+            } else if (entityType === 'module') {
+              state.modules = state.modules.filter(function (m) { return m.id !== id; });
+            } else if (entityType === 'student') {
+              state.students = state.students.filter(function (s) { return s.id !== id; });
+            }
+            closeModal();
+            showToast('Data berhasil dihapus.', 'success');
+            render();
+            return;
+          }
+
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          const { error } = await sb.from(table).delete().eq('id', id);
+          if (error) throw error;
+          await loadAllData();
+          closeModal();
+          showToast('Data dihapus dari Supabase.', 'success');
+          render();
+        } catch (err) {
+          showToast('Gagal menghapus data: ' + err.message, 'error');
+        }
+      }
+
+      // =====================================================================
+      // FORM MODAL UNTUK ADMIN
+      // =====================================================================
+      function showSubjectModal(subjectId) {
+        const item = subjectId ? state.subjects.find(function (s) { return s.id === subjectId; }) : null;
+        openModal(item ? 'Edit Subtes / Mata Pelajaran' : 'Tambah Subtes / Mata Pelajaran',
+          '<form data-form="subject" class="space-y-4">' +
+            '<input type="hidden" name="id" value="' + (item ? escapeHtml(item.id) : '') + '" />' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Nama Subtes / Kategori</label>' +
+              '<input type="text" name="name" required value="' + (item ? escapeHtml(item.name) : '') + '" placeholder="Contoh: TWK — Tes Wawasan Kebangsaan"' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Deskripsi Singkat</label>' +
+              '<textarea name="description" rows="3" placeholder="Ringkasan cakupan materi..."' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none">' +
+                (item ? escapeHtml(item.description || '') : '') +
+              '</textarea>' +
+            '</div>' +
+            '<div class="flex justify-end gap-2.5 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button>' +
+              '<button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Simpan Subtes</button>' +
+            '</div>' +
+          '</form>'
+        );
+      }
+
+      function showModuleModal(moduleId) {
+        const item = moduleId ? state.modules.find(function (m) { return m.id === moduleId; }) : null;
+        if (state.subjects.length === 0) {
+          showToast('Tambahkan Subtes (TWK/TIU/TKP) terlebih dahulu sebelum membuat modul.', 'info');
+          return;
+        }
+        const optionsHtml = state.subjects.map(function (s) {
+          const selected = item && item.subject_id === s.id ? 'selected' : '';
+          return '<option value="' + escapeHtml(s.id) + '" ' + selected + '>' + escapeHtml(s.name) + '</option>';
+        }).join('');
+
+        openModal(item ? 'Edit Modul Pembelajaran' : 'Tambah Modul Pertemuan Baru',
+          '<form data-form="module" class="space-y-4">' +
+            '<input type="hidden" name="id" value="' + (item ? escapeHtml(item.id) : '') + '" />' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+              '<div class="sm:col-span-2">' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Kategori Subtes</label>' +
+                '<select name="subject_id" required class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none">' +
+                  optionsHtml +
+                '</select>' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Urutan Bab</label>' +
+                '<input type="number" name="order_number" min="1" required value="' + (item ? escapeHtml(item.order_number) : '1') + '"' +
+                  ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Judul Modul / Pertemuan</label>' +
+              '<input type="text" name="title" required value="' + (item ? escapeHtml(item.title) : '') + '" placeholder="Contoh: Pertemuan 1: Penalaran Silogisme"' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Deskripsi Materi</label>' +
+              '<textarea name="description" rows="2" placeholder="Penjelasan singkat isi pertemuan..."' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none">' +
+                (item ? escapeHtml(item.description || '') : '') +
+              '</textarea>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Link Video Pembelajaran (YouTube Unlisted / Google Drive)</label>' +
+              '<input type="url" name="video_embed_url" value="' + (item ? escapeHtml(item.video_embed_url || '') : '') + '" placeholder="https://www.youtube.com/watch?v=... atau link Google Drive"' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+              '<p class="text-[11px] text-zinc-500 mt-1">Tips: Video YouTube otomatis memakai mode fokus bebas rekomendasi channel lain; Google Drive video juga didukung 100% bersih.</p>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Link Materi Ajar (PDF / Google Drive / Slide)</label>' +
+              '<input type="url" name="material_url" value="' + (item ? escapeHtml(item.material_url || '') : '') + '" placeholder="https://drive.google.com/file/d/..."' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Link Website CBT Ujian</label>' +
+              '<input type="url" name="cbt_url" value="' + (item ? escapeHtml(item.cbt_url || '') : '') + '" placeholder="https://cbt.domainanda.com/ujian-1"' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+            '</div>' +
+            '<label class="inline-flex items-center gap-2.5 cursor-pointer pt-1">' +
+              '<input type="checkbox" name="is_active" ' + (!item || item.is_active ? 'checked' : '') + ' class="w-4 h-4 accent-yellow-400 rounded" />' +
+              '<span class="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium">Tampilkan modul ini kepada peserta</span>' +
+            '</label>' +
+            '<div class="flex justify-end gap-2.5 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button>' +
+              '<button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Simpan Modul</button>' +
+            '</div>' +
+          '</form>'
+        );
+      }
+
+      function showStudentModal(studentId) {
+        const item = studentId ? state.students.find(function (s) { return s.id === studentId; }) : null;
+        openModal(item ? 'Edit Akun Peserta' : 'Tambah Akun Peserta Baru',
+          '<form data-form="student" class="space-y-4">' +
+            '<input type="hidden" name="id" value="' + (item ? escapeHtml(item.id) : '') + '" />' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Nama Lengkap Peserta</label>' +
+              '<input type="text" name="full_name" required value="' + (item ? escapeHtml(item.full_name) : '') + '" placeholder="Contoh: Budi Santoso"' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Kelas / Batch Bimbingan</label>' +
+              '<input type="text" name="class_name" value="' + (item ? escapeHtml(item.class_name || '') : '') + '" placeholder="Contoh: Batch Intensif SKD A"' +
+                ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Username / NIS Login</label>' +
+                '<input type="text" name="username" required value="' + (item ? escapeHtml(item.username) : '') + '" placeholder="Contoh: 2026003"' +
+                  ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Password Login</label>' +
+                '<input type="text" name="password" required value="' + (item ? escapeHtml(item.password) : '') + '" placeholder="Password peserta"' +
+                  ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+              '</div>' +
+            '</div>' +
+            '<label class="inline-flex items-center gap-2.5 cursor-pointer pt-1">' +
+              '<input type="checkbox" name="is_active" ' + (!item || item.is_active ? 'checked' : '') + ' class="w-4 h-4 accent-yellow-400 rounded" />' +
+              '<span class="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium">Status Akun Aktif (dapat login ke portal)</span>' +
+            '</label>' +
+            '<div class="flex justify-end gap-2.5 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button>' +
+              '<button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Simpan Peserta</button>' +
+            '</div>' +
+          '</form>'
+        );
+      }
+
+      function showConfirmDeleteModal(entityType, id, label) {
+        openModal('Konfirmasi Hapus Data',
+          '<div class="space-y-4">' +
+            '<p class="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">Apakah Anda yakin ingin menghapus <strong class="text-amber-700 dark:text-yellow-400">' + escapeHtml(label) + '</strong>? Tindakan ini tidak dapat dibatalkan.</p>' +
+            '<div class="flex justify-end gap-2.5 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button>' +
+              '<button type="button" data-action="confirm-delete" data-entity="' + escapeHtml(entityType) + '" data-id="' + escapeHtml(id) + '"' +
+                ' class="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-xs font-extrabold text-white cursor-pointer">Ya, Hapus Permanen</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // =====================================================================
+      // KANVAS PARTIKEL EMAS INTERAKTIF UNTUK LANDING PAGE
+      // =====================================================================
+      let particleAnimFrame = null;
+      let cleanupParticlesFn = null;
+
+      function stopInteractiveParticles() {
+        if (particleAnimFrame) {
+          cancelAnimationFrame(particleAnimFrame);
+          particleAnimFrame = null;
+        }
+        if (typeof cleanupParticlesFn === 'function') {
+          cleanupParticlesFn();
+          cleanupParticlesFn = null;
+        }
+      }
+
+      function initInteractiveParticles() {
+        stopInteractiveParticles();
+        const canvas = document.getElementById('brij-particles-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let width = (canvas.width = canvas.offsetWidth || window.innerWidth);
+        let height = (canvas.height = canvas.offsetHeight || window.innerHeight);
+
+        const mouse = { x: -9999, y: -9999, radius: 135 };
+        const count = Math.min(65, Math.max(28, Math.floor((width * height) / 18000)));
+        const particles = [];
+
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.65,
+            vy: (Math.random() - 0.5) * 0.65,
+            size: Math.random() * 2.2 + 1.2
+          });
+        }
+
+        function onResize() {
+          if (!document.getElementById('brij-particles-canvas')) return;
+          width = canvas.width = canvas.offsetWidth || window.innerWidth;
+          height = canvas.height = canvas.offsetHeight || window.innerHeight;
+        }
+
+        function onPointerMove(e) {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+          mouse.x = clientX - rect.left;
+          mouse.y = clientY - rect.top;
+        }
+
+        function onPointerLeave() {
+          mouse.x = -9999;
+          mouse.y = -9999;
+        }
+
+        window.addEventListener('resize', onResize);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('touchmove', onPointerMove, { passive: true });
+        window.addEventListener('mouseleave', onPointerLeave);
+
+        cleanupParticlesFn = function () {
+          window.removeEventListener('resize', onResize);
+          window.removeEventListener('mousemove', onPointerMove);
+          window.removeEventListener('touchmove', onPointerMove);
+          window.removeEventListener('mouseleave', onPointerLeave);
+        };
+
+        function animate() {
+          if (!document.getElementById('brij-particles-canvas')) {
+            stopInteractiveParticles();
+            return;
+          }
+          ctx.clearRect(0, 0, width, height);
+          const isDark = state.theme === 'dark';
+          const dotColor = isDark ? 'rgba(250, 204, 21, 0.72)' : 'rgba(217, 119, 6, 0.62)';
+          const lineRgb = isDark ? '250, 204, 21' : '180, 120, 10';
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+
+            if (p.x < 0 || p.x > width) p.vx *= -1;
+            if (p.y < 0 || p.y > height) p.vy *= -1;
+
+            const dxm = p.x - mouse.x;
+            const dym = p.y - mouse.y;
+            const distM = Math.sqrt(dxm * dxm + dym * dym);
+            if (distM < mouse.radius && distM > 0) {
+              const force = (mouse.radius - distM) / mouse.radius;
+              p.x += (dxm / distM) * force * 2.2;
+              p.y += (dym / distM) * force * 2.2;
+            }
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = dotColor;
+            ctx.fill();
+
+            for (let j = i + 1; j < particles.length; j++) {
+              const p2 = particles[j];
+              const dx = p.x - p2.x;
+              const dy = p.y - p2.y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < 125) {
+                const alpha = (1 - dist / 125) * (isDark ? 0.24 : 0.18);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.strokeStyle = 'rgba(' + lineRgb + ', ' + alpha.toFixed(3) + ')';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+              }
+            }
+          }
+
+          particleAnimFrame = requestAnimationFrame(animate);
+        }
+
+        animate();
+      }
+
+      // =====================================================================
+      // RENDER LANDING PAGE & HALAMAN LOGIN TUNGGAL
+      // =====================================================================
+      function renderLandingPage() {
+        const previewBadge = IS_PREVIEW
+          ? '<span class="px-3 py-1 rounded-full bg-amber-100 dark:bg-yellow-400/15 border border-amber-300 dark:border-yellow-400/35 text-amber-800 dark:text-yellow-300 text-[11px] font-bold">Mode Preview Aktif</span>'
+          : '';
+
+        const quickDemoStrip = IS_PREVIEW
+          ? (
+              '<div class="mt-6 pt-5 border-t border-zinc-200 dark:border-zinc-800/90 flex flex-wrap items-center justify-center gap-2.5">' +
+                '<span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mr-1">Uji Coba Cepat:</span>' +
+                '<button type="button" data-action="quick-demo" data-role="student"' +
+                  ' class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-500 text-xs font-bold text-zinc-800 dark:text-yellow-300 inline-flex items-center gap-1.5 transition cursor-pointer">' +
+                  '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> Demo Peserta' +
+                '</button>' +
+                '<button type="button" data-action="quick-demo" data-role="admin"' +
+                  ' class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-500 text-xs font-bold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer">' +
+                  '<i data-lucide="shield" class="w-3.5 h-3.5 text-amber-600 dark:text-yellow-400"></i> Demo Admin' +
+                '</button>' +
+              '</div>'
+            )
+          : '';
+
+        return (
+          '<div class="relative flex-1 overflow-y-auto brij-scroll">' +
+            '<canvas id="brij-particles-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>' +
+
+            '<header class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-3">' +
+              '<div class="flex items-center gap-3">' +
+                '<div class="w-10 h-10 rounded-2xl bg-yellow-400 text-zinc-950 font-black text-base flex items-center justify-center shadow-lg shadow-yellow-500/25">BA</div>' +
+                '<div>' +
+                  '<div class="text-base sm:text-lg font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50 leading-none">BRIJ <span class="text-amber-600 dark:text-yellow-400">Academy</span></div>' +
+                  '<div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mt-0.5">TWK • TIU • TKP &amp; CBT Portal</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-2 sm:gap-3">' +
+                previewBadge +
+                renderThemeToggleBtn(false) +
+                '<button type="button" data-action="go-login"' +
+                  ' class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold shadow-md shadow-yellow-500/20 transition cursor-pointer">' +
+                  'Masuk Portal' +
+                '</button>' +
+              '</div>' +
+            '</header>' +
+
+            '<main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10 pointer-events-none">' +
+              '<div class="glass-card rounded-3xl p-6 sm:p-10 text-center max-w-3xl mx-auto pointer-events-auto animate-fade-up">' +
+                '<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/90 dark:bg-yellow-400/15 border border-amber-300 dark:border-yellow-400/35 text-amber-900 dark:text-yellow-300 text-xs font-extrabold mb-4">' +
+                  '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sistem Belajar Terpadu Satu Pintu' +
+                '</div>' +
+                '<h1 class="text-2xl sm:text-4xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight leading-tight">' +
+                  'Kuasai Materi <span class="text-amber-600 dark:text-yellow-400">TWK, TIU &amp; TKP</span> dan Taklukkan Ujian CBT' +
+                '</h1>' +
+                '<p class="text-xs sm:text-base text-zinc-600 dark:text-zinc-400 mt-3.5 max-w-2xl mx-auto leading-relaxed">' +
+                  'Tonton video pembahasan terarah, pelajari modul PDF ringkas, lalu uji kemampuan langsung di sistem CBT dalam satu alur belajar yang terstruktur.' +
+                '</p>' +
+                '<div class="mt-6 flex flex-wrap items-center justify-center gap-3">' +
+                  '<button type="button" data-action="go-login"' +
+                    ' class="px-6 py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-xl shadow-yellow-500/25 transition cursor-pointer">' +
+                    '<span>Mulai Belajar Sekarang</span>' +
+                    '<i data-lucide="arrow-right" class="w-4 h-4"></i>' +
+                  '</button>' +
+                '</div>' +
+                quickDemoStrip +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 md:grid-cols-3 gap-5 pointer-events-auto">' +
+                '<div class="glass-card rounded-2xl p-6 space-y-2.5">' +
+                  '<div class="flex items-center justify-between">' +
+                    getSubtestBadgeHtml('TWK') +
+                    '<i data-lucide="landmark" class="w-5 h-5 text-amber-600 dark:text-yellow-400"></i>' +
+                  '</div>' +
+                  '<h2 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">Tes Wawasan Kebangsaan</h2>' +
+                  '<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">Pendalaman materi Pilar Negara, UUD 1945, Nasionalisme, Integritas, dan Bela Negara berbasis studi kasus HOTS.</p>' +
+                '</div>' +
+
+                '<div class="glass-card rounded-2xl p-6 space-y-2.5">' +
+                  '<div class="flex items-center justify-between">' +
+                    getSubtestBadgeHtml('TIU') +
+                    '<i data-lucide="brain-circuit" class="w-5 h-5 text-amber-600 dark:text-yellow-400"></i>' +
+                  '</div>' +
+                  '<h2 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">Tes Intelegensia Umum</h2>' +
+                  '<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">Trik cepat berhitung numerik, penalaran silogisme, logika analitis, serta deret dan pola figural terstruktur.</p>' +
+                '</div>' +
+
+                '<div class="glass-card rounded-2xl p-6 space-y-2.5">' +
+                  '<div class="flex items-center justify-between">' +
+                    getSubtestBadgeHtml('TKP') +
+                    '<i data-lucide="award" class="w-5 h-5 text-amber-600 dark:text-yellow-400"></i>' +
+                  '</div>' +
+                  '<h2 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">Tes Karakteristik Pribadi</h2>' +
+                  '<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">Strategi pemetaan poin tertinggi (skor 5) pada aspek Pelayanan Publik, Jejaring Kerja, Profesionalisme, dan Anti Radikalisme.</p>' +
+                '</div>' +
+              '</div>' +
+            '</main>' +
+          '</div>'
+        );
+      }
+
+      function renderLoginPage() {
+        const previewBanner = IS_PREVIEW
+          ? (
+              '<div class="mb-5 p-3.5 rounded-2xl bg-amber-100/90 dark:bg-yellow-400/10 border border-amber-300 dark:border-yellow-400/30 space-y-2.5">' +
+                '<div class="flex items-center justify-between text-[11px] font-bold text-amber-900 dark:text-yellow-300">' +
+                  '<span>MODE PREVIEW AKTIF</span>' +
+                  '<span>Akses Instan</span>' +
+                '</div>' +
+                '<div class="grid grid-cols-2 gap-2">' +
+                  '<button type="button" data-action="quick-demo" data-role="student"' +
+                    ' class="py-2 px-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold transition cursor-pointer">' +
+                    'Demo Peserta' +
+                  '</button>' +
+                  '<button type="button" data-action="quick-demo" data-role="admin"' +
+                    ' class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-yellow-400 border border-zinc-700 text-xs font-extrabold transition cursor-pointer">' +
+                    'Demo Admin' +
+                  '</button>' +
+                '</div>' +
+              '</div>'
+            )
+          : '';
+
+        return (
+          '<div class="flex-1 overflow-y-auto brij-scroll flex flex-col justify-between p-4 sm:p-6">' +
+            '<div class="max-w-5xl w-full mx-auto flex items-center justify-between">' +
+              '<button type="button" data-action="go-landing"' +
+                ' class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-zinc-900/80 border border-zinc-300 dark:border-zinc-800 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-yellow-500 transition cursor-pointer">' +
+                '<i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Beranda' +
+              '</button>' +
+              renderThemeToggleBtn(false) +
+            '</div>' +
+
+            '<div class="w-full max-w-md mx-auto my-auto py-6 animate-fade-up">' +
+              '<div class="glass-card rounded-3xl p-7 sm:p-8">' +
+                '<div class="text-center mb-6">' +
+                  '<div class="w-12 h-12 rounded-2xl bg-yellow-400 text-zinc-950 font-black text-lg flex items-center justify-center mx-auto shadow-lg shadow-yellow-500/25 mb-3">BA</div>' +
+                  '<h1 class="text-xl sm:text-2xl font-extrabold text-zinc-950 dark:text-zinc-50">Masuk ke BRIJ Academy</h1>' +
+                  '<p class="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Gunakan Username/NIS untuk Peserta atau Email untuk Pengelola</p>' +
+                '</div>' +
+
+                previewBanner +
+
+                (state.loginError ? (
+                  '<div class="mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2">' +
+                    '<i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>' +
+                    '<span>' + escapeHtml(state.loginError) + '</span>' +
+                  '</div>'
+                ) : '') +
+
+                '<form data-form="unified-login" class="space-y-4">' +
+                  '<div>' +
+                    '<label class="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1.5">Username Peserta / Email Admin</label>' +
+                    '<div class="relative">' +
+                      '<span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-400 pointer-events-none"><i data-lucide="user" class="w-4 h-4"></i></span>' +
+                      '<input type="text" name="identifier" required autocomplete="username" value="' + escapeHtml(state.loginIdentifier) + '" placeholder="Contoh: 2026001 atau admin@brijacademy.id"' +
+                        ' class="w-full pl-10 pr-4 py-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<div>' +
+                    '<label class="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1.5">Password</label>' +
+                    '<div class="relative">' +
+                      '<span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-400 pointer-events-none"><i data-lucide="lock" class="w-4 h-4"></i></span>' +
+                      '<input id="brij-login-password" type="password" name="password" required autocomplete="current-password" placeholder="Masukkan password Anda"' +
+                        ' class="w-full pl-10 pr-11 py-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 dark:focus:border-yellow-400 focus:outline-none" />' +
+                      '<button type="button" data-action="toggle-password" tabindex="-1"' +
+                        ' class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-amber-600 dark:hover:text-yellow-400 cursor-pointer">' +
+                        '<i data-lucide="eye" class="w-4 h-4"></i>' +
+                      '</button>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<button type="submit" ' + (state.loading ? 'disabled' : '') +
+                    ' class="w-full py-3.5 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 disabled:opacity-60 text-zinc-950 font-extrabold text-sm shadow-lg shadow-yellow-500/20 transition flex items-center justify-center gap-2 cursor-pointer">' +
+                    '<span>' + (state.loading ? 'Memverifikasi Akun...' : 'Masuk ke Portal') + '</span>' +
+                    '<i data-lucide="log-in" class="w-4 h-4"></i>' +
+                  '</button>' +
+                '</form>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="text-center text-[11px] text-zinc-500 dark:text-zinc-500">BRIJ Academy • Portal Pembelajaran &amp; Persiapan CBT SKD</div>' +
+          '</div>'
+        );
+      }
+
+      // =====================================================================
+      // HALAMAN PESERTA: BERANDA, RUANG BELAJAR, DETAIL MODUL & PROGRES
+      // =====================================================================
+      function renderStudentDashboard() {
+        const stu = state.user.data;
+        const activeModules = state.modules.filter(function (m) { return m.is_active; });
+        const totalMod = activeModules.length;
+        const completedMod = activeModules.filter(function (m) {
+          const p = getStudentModuleProgress(m.id);
+          return p && p.is_completed;
+        }).length;
+        const cbtDone = activeModules.filter(function (m) {
+          const p = getStudentModuleProgress(m.id);
+          return p && p.cbt_clicked;
+        }).length;
+        const pct = totalMod > 0 ? Math.round((completedMod / totalMod) * 100) : 0;
+
+        const nextModule = activeModules.find(function (m) {
+          const p = getStudentModuleProgress(m.id);
+          return !p || !p.is_completed;
+        }) || activeModules[0] || null;
+        const nextSubject = nextModule ? state.subjects.find(function (s) { return s.id === nextModule.subject_id; }) : null;
+
+        const subtestCards = ['TWK', 'TIU', 'TKP'].map(function (code) {
+          const subsMods = activeModules.filter(function (m) {
+            const sub = state.subjects.find(function (s) { return s.id === m.subject_id; });
+            return detectSubtestCode(sub ? sub.name : '') === code;
+          });
+          const doneCount = subsMods.filter(function (m) {
+            const p = getStudentModuleProgress(m.id);
+            return p && p.is_completed;
+          }).length;
+          const subPct = subsMods.length > 0 ? Math.round((doneCount / subsMods.length) * 100) : 0;
+          return (
+            '<div class="glass-card rounded-2xl p-4 space-y-2.5">' +
+              '<div class="flex items-center justify-between">' +
+                getSubtestBadgeHtml(code) +
+                '<span class="text-xs font-extrabold text-zinc-700 dark:text-zinc-300">' + doneCount + '/' + subsMods.length + ' Modul</span>' +
+              '</div>' +
+              '<div class="w-full h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">' +
+                '<div class="h-full rounded-full bg-yellow-400 transition-all duration-300" style="width:' + subPct + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            '<div class="glass-card rounded-3xl p-6 sm:p-7 relative overflow-hidden">' +
+              '<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">' +
+                '<div>' +
+                  '<span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-yellow-400">' + escapeHtml(stu.class_name || 'Peserta BRIJ Academy') + '</span>' +
+                  '<h1 class="text-2xl sm:text-3xl font-extrabold text-zinc-950 dark:text-zinc-50 mt-1">Halo, ' + escapeHtml(stu.full_name) + '!</h1>' +
+                  '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1">Lanjutkan target belajar SKD hari ini dan selesaikan evaluasi CBT tiap pertemuan.</p>' +
+                '</div>' +
+                '<div class="flex items-center gap-3">' +
+                  '<div class="px-4 py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-center">' +
+                    '<div class="text-xl font-black text-amber-600 dark:text-yellow-400">' + pct + '%</div>' +
+                    '<div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Progres SKD</div>' +
+                  '</div>' +
+                  '<div class="px-4 py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-center">' +
+                    '<div class="text-xl font-black text-zinc-950 dark:text-zinc-100">' + cbtDone + '/' + totalMod + '</div>' +
+                    '<div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">CBT Dibuka</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="mt-5 w-full h-3 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">' +
+                '<div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-500" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">' + subtestCards + '</div>' +
+
+            (nextModule ? (
+              '<div class="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+                '<div class="space-y-1">' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-yellow-400">Rekomendasi Belajar Berikutnya</span>' +
+                    getSubtestBadgeHtml(detectSubtestCode(nextSubject ? nextSubject.name : '')) +
+                  '</div>' +
+                  '<h3 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">' + escapeHtml(nextModule.title) + '</h3>' +
+                '</div>' +
+                '<button type="button" data-action="open-module" data-id="' + escapeHtml(nextModule.id) + '"' +
+                  ' class="px-5 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-2 shrink-0 shadow-md shadow-yellow-500/20 cursor-pointer">' +
+                  '<i data-lucide="play" class="w-4 h-4"></i> Buka Modul' +
+                '</button>' +
+              '</div>'
+            ) : '') +
+          '</div>'
+        );
+      }
+
+      function renderStudentCatalog() {
+        const activeModules = state.modules.filter(function (m) {
+          if (!m.is_active) return false;
+          const sub = state.subjects.find(function (s) { return s.id === m.subject_id; });
+          const code = detectSubtestCode(sub ? sub.name : '');
+          if (state.subjectFilter !== 'ALL' && code !== state.subjectFilter) return false;
+          if (state.searchQuery) {
+            const q = state.searchQuery.toLowerCase();
+            const matchTitle = String(m.title || '').toLowerCase().indexOf(q) !== -1;
+            const matchDesc = String(m.description || '').toLowerCase().indexOf(q) !== -1;
+            if (!matchTitle && !matchDesc) return false;
+          }
+          return true;
+        });
+
+        const filterPills = ['ALL', 'TWK', 'TIU', 'TKP'].map(function (tab) {
+          const active = state.subjectFilter === tab;
+          return (
+            '<button type="button" data-action="filter-subject" data-filter="' + tab + '"' +
+              ' class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ' +
+              (active
+                ? 'bg-yellow-400 text-zinc-950 shadow-md shadow-yellow-500/20'
+                : 'bg-white/90 dark:bg-zinc-900/90 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 border border-zinc-200 dark:border-zinc-800') + '">' +
+              (tab === 'ALL' ? 'Semua Materi' : tab) +
+            '</button>'
+          );
+        }).join('');
+
+        const cardsHtml = activeModules.length > 0 ? activeModules.map(function (mod) {
+          const sub = state.subjects.find(function (s) { return s.id === mod.subject_id; });
+          const code = detectSubtestCode(sub ? sub.name : '');
+          const prog = getStudentModuleProgress(mod.id);
+          const isDone = prog && prog.is_completed;
+          const isCbt = prog && prog.cbt_clicked;
+
+          return (
+            '<div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all">' +
+              '<div class="space-y-2.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-2">' +
+                    getSubtestBadgeHtml(code) +
+                    '<span class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">Bab ' + escapeHtml(mod.order_number) + '</span>' +
+                  '</div>' +
+                  (isDone
+                    ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Selesai</span>'
+                    : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[11px] font-semibold">Belum Selesai</span>') +
+                '</div>' +
+                '<h3 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50 leading-snug">' + escapeHtml(mod.title) + '</h3>' +
+                '<p class="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">' + escapeHtml(mod.description || 'Video pembahasan, modul PDF, dan latihan soal CBT.') + '</p>' +
+              '</div>' +
+
+              '<div class="space-y-3 pt-2 border-t border-zinc-200/80 dark:border-zinc-800/80">' +
+                '<div class="flex items-center gap-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">' +
+                  (mod.video_embed_url ? '<span class="inline-flex items-center gap-1 text-amber-700 dark:text-yellow-400"><i data-lucide="video" class="w-3.5 h-3.5"></i> Video</span>' : '') +
+                  (mod.material_url ? '<span class="inline-flex items-center gap-1"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Materi</span>' : '') +
+                  (mod.cbt_url ? '<span class="inline-flex items-center gap-1 ' + (isCbt ? 'text-emerald-600 dark:text-emerald-400' : '') + '"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> CBT</span>' : '') +
+                '</div>' +
+                '<button type="button" data-action="open-module" data-id="' + escapeHtml(mod.id) + '"' +
+                  ' class="w-full py-2.5 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer">' +
+                  '<span>Mulai Belajar</span>' +
+                  '<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>' +
+                '</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('') : (
+          '<div class="col-span-full glass-card rounded-2xl p-10 text-center space-y-2">' +
+            '<i data-lucide="folder-search" class="w-10 h-10 text-zinc-400 dark:text-zinc-600 mx-auto"></i>' +
+            '<h3 class="text-base font-bold text-zinc-800 dark:text-zinc-200">Belum Ada Modul Ditemukan</h3>' +
+            '<p class="text-xs text-zinc-500 dark:text-zinc-400">Coba ubah filter subtes atau kata kunci pencarian Anda.</p>' +
+          '</div>'
+        );
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            '<div>' +
+              '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">Ruang Belajar SKD</h1>' +
+              '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">Pilih pertemuan untuk menonton video pembelajaran, membaca modul, dan mengerjakan CBT.</p>' +
+            '</div>' +
+
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<div class="flex flex-wrap items-center gap-2">' + filterPills + '</div>' +
+              '<div class="relative w-full sm:w-64">' +
+                '<span class="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400 pointer-events-none"><i data-lucide="search" class="w-4 h-4"></i></span>' +
+                '<input type="text" data-input="search-module" value="' + escapeHtml(state.searchQuery) + '" placeholder="Cari judul modul..."' +
+                  ' class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">' + cardsHtml + '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderStudentModuleDetail(moduleId) {
+        const mod = state.modules.find(function (m) { return m.id === moduleId; });
+        if (!mod) {
+          state.activeModuleId = null;
+          return renderStudentCatalog();
+        }
+        const sub = state.subjects.find(function (s) { return s.id === mod.subject_id; });
+        const code = detectSubtestCode(sub ? sub.name : '');
+        const prog = getStudentModuleProgress(mod.id);
+        const isDone = prog && prog.is_completed;
+        const embedUrl = convertToEmbedUrl(mod.video_embed_url);
+        const isYoutube = Boolean(extractYoutubeId(mod.video_embed_url));
+        const isLocalFileProtocol = window.location.protocol === 'file:';
+
+        return (
+          '<div class="max-w-4xl mx-auto space-y-6 animate-fade-up">' +
+            '<div class="flex items-center justify-between gap-3">' +
+              '<button type="button" data-action="back-catalog"' +
+                ' class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/90 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-yellow-500 cursor-pointer">' +
+                '<i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Daftar Modul' +
+              '</button>' +
+              '<div class="flex items-center gap-2">' +
+                getSubtestBadgeHtml(code) +
+                '<span class="text-xs font-bold text-zinc-500 dark:text-zinc-400">Pertemuan ' + escapeHtml(mod.order_number) + '</span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="glass-card rounded-3xl p-5 sm:p-7 space-y-6">' +
+              '<div>' +
+                '<h1 class="text-xl sm:text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 leading-snug">' + escapeHtml(mod.title) + '</h1>' +
+                (mod.description ? '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-2 leading-relaxed">' + escapeHtml(mod.description) + '</p>' : '') +
+              '</div>' +
+
+              '<!-- 1. Pemutar Video Tersemat (Bebas Error 153 & Bebas Rekomendasi Channel Orang Lain) -->' +
+              (embedUrl ? (
+                '<div class="space-y-2">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                    '<div class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-yellow-400 flex items-center gap-1.5">' +
+                      '<i data-lucide="play-circle" class="w-4 h-4"></i> Langkah 1: Simak Video Pembelajaran' +
+                    '</div>' +
+                    (isYoutube ? '<span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Mode Fokus Tanpa Rekomendasi Luar</span>' : '') +
+                  '</div>' +
+                  '<div class="relative aspect-video w-full rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-300 dark:border-zinc-800 shadow-lg">' +
+                    '<iframe ' + (isYoutube ? 'id="brij-yt-iframe" ' : '') +
+                      'src="' + escapeHtml(embedUrl) + '" ' +
+                      'title="' + escapeHtml(mod.title) + '" ' +
+                      'referrerpolicy="strict-origin-when-cross-origin" ' +
+                      'class="w-full h-full border-0" ' +
+                      'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
+                      'allowfullscreen></iframe>' +
+
+                    (isYoutube ? (
+                      '<!-- Overlay saat video dijeda: menutup rak "Video lainnya" dari YouTube -->' +
+                      '<div id="brij-yt-pause-overlay" class="hidden absolute inset-0 z-20 bg-zinc-950/88 backdrop-blur-sm flex-col items-center justify-center p-6 text-center space-y-4">' +
+                        '<div class="w-14 h-14 rounded-full bg-yellow-400 text-zinc-950 flex items-center justify-center shadow-xl shadow-yellow-500/25">' +
+                          '<i data-lucide="play" class="w-6 h-6 ml-0.5"></i>' +
+                        '</div>' +
+                        '<div class="space-y-1 max-w-sm">' +
+                          '<div class="text-sm sm:text-base font-extrabold text-zinc-50">Video Dijeda</div>' +
+                          '<p class="text-xs text-zinc-400">Klik tombol di bawah untuk melanjutkan pemutaran materi tanpa distraksi video lain.</p>' +
+                        '</div>' +
+                        '<button type="button" data-action="resume-yt-video" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer">' +
+                          '<i data-lucide="play" class="w-3.5 h-3.5"></i> Lanjutkan Menonton' +
+                        '</button>' +
+                      '</div>' +
+
+                      '<!-- Overlay saat video selesai: menutup seluruh layar rekomendasi akhir YouTube -->' +
+                      '<div id="brij-yt-end-overlay" class="hidden absolute inset-0 z-20 bg-zinc-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center space-y-4">' +
+                        '<div class="w-12 h-12 rounded-2xl bg-yellow-400/15 border border-yellow-400/40 text-yellow-400 flex items-center justify-center">' +
+                          '<i data-lucide="check-circle-2" class="w-6 h-6"></i>' +
+                        '</div>' +
+                        '<div class="space-y-1 max-w-md">' +
+                          '<h4 class="text-base sm:text-lg font-extrabold text-zinc-50">Video Pembelajaran Selesai</h4>' +
+                          '<p class="text-xs text-zinc-400">Lanjutkan ke bahan ajar PDF atau langsung uji pemahaman Anda pada soal CBT di bawah ini.</p>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap items-center justify-center gap-2.5">' +
+                          '<button type="button" data-action="replay-yt-video" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">' +
+                            '<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Putar Ulang' +
+                          '</button>' +
+                          (mod.cbt_url ? (
+                            '<a href="' + escapeHtml(mod.cbt_url) + '" target="_blank" rel="noopener noreferrer" data-action="click-cbt" data-id="' + escapeHtml(mod.id) + '" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5">' +
+                              '<span>Mulai Ujian CBT</span><i data-lucide="external-link" class="w-3.5 h-3.5"></i>' +
+                            '</a>'
+                          ) : '') +
+                        '</div>' +
+                      '</div>'
+                    ) : '') +
+                  '</div>' +
+                  (isYoutube && isLocalFileProtocol ? (
+                    '<div class="p-3 rounded-xl bg-amber-100/90 dark:bg-yellow-400/10 border border-amber-300 dark:border-yellow-400/30 text-[11px] text-amber-900 dark:text-yellow-300 leading-relaxed">' +
+                      '<strong>Info Pratinjau Lokal (file://):</strong> YouTube mewajibkan alamat domain <code>https://</code> untuk mencegah <em>Error 153</em>. Setelah file ini dipasang di Blogger/hosting HTTPS, video akan langsung terputar lancar.' +
+                    '</div>'
+                  ) : '') +
+                '</div>'
+              ) : '') +
+
+              '<!-- 2. Materi Ajar PDF / Dokumen -->' +
+              (mod.material_url ? (
+                '<div class="p-4 sm:p-5 rounded-2xl bg-zinc-100/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+                  '<div class="flex items-start gap-3">' +
+                    '<div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-yellow-400/15 text-amber-700 dark:text-yellow-400 flex items-center justify-center shrink-0">' +
+                      '<i data-lucide="file-text" class="w-5 h-5"></i>' +
+                    '</div>' +
+                    '<div>' +
+                      '<div class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Langkah 2: Bahan Ajar</div>' +
+                      '<div class="text-sm font-extrabold text-zinc-900 dark:text-zinc-100">Modul Ringkasan &amp; Latihan Soal (PDF/Slide)</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<a href="' + escapeHtml(mod.material_url) + '" target="_blank" rel="noopener noreferrer"' +
+                    ' class="px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 text-yellow-400 text-xs font-extrabold inline-flex items-center justify-center gap-2 shrink-0 transition">' +
+                    '<i data-lucide="download" class="w-4 h-4"></i> Buka / Unduh Materi' +
+                  '</a>' +
+                '</div>'
+              ) : '') +
+
+              '<!-- 3. Banner Aksi CBT (Buka Tab Baru) & Tandai Selesai -->' +
+              '<div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-50 dark:from-yellow-400/15 dark:via-zinc-900 dark:to-zinc-950 border border-amber-300 dark:border-yellow-400/35 flex flex-col md:flex-row md:items-center justify-between gap-4">' +
+                '<div class="space-y-1">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-yellow-400">Langkah 3: Evaluasi Pemahaman</div>' +
+                  '<h3 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">Siap Menguji Kemampuan di CBT?</h3>' +
+                  '<p class="text-xs text-zinc-600 dark:text-zinc-400">Halaman ujian CBT akan terbuka di tab baru agar materi ini tetap tersedia.</p>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center gap-2.5 shrink-0">' +
+                  '<button type="button" data-action="toggle-complete" data-id="' + escapeHtml(mod.id) + '"' +
+                    ' class="px-4 py-3 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer ' +
+                    (isDone
+                      ? 'bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:text-emerald-300'
+                      : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:border-yellow-500') + '">' +
+                    '<i data-lucide="check-circle-2" class="w-4 h-4"></i>' +
+                    '<span>' + (isDone ? 'Selesai Dipelajari' : 'Tandai Selesai') + '</span>' +
+                  '</button>' +
+                  (mod.cbt_url ? (
+                    '<a href="' + escapeHtml(mod.cbt_url) + '" target="_blank" rel="noopener noreferrer" data-action="click-cbt" data-id="' + escapeHtml(mod.id) + '"' +
+                      ' class="px-5 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-lg shadow-yellow-500/25 transition">' +
+                      '<span>Mulai Ujian / CBT</span>' +
+                      '<i data-lucide="external-link" class="w-4 h-4"></i>' +
+                    '</a>'
+                  ) : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderStudentProgressPage() {
+        const activeModules = state.modules.filter(function (m) { return m.is_active; });
+        const rowsHtml = activeModules.length > 0 ? activeModules.map(function (mod) {
+          const sub = state.subjects.find(function (s) { return s.id === mod.subject_id; });
+          const prog = getStudentModuleProgress(mod.id);
+          const isDone = prog && prog.is_completed;
+          const isCbt = prog && prog.cbt_clicked;
+
+          return (
+            '<tr class="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/50">' +
+              '<td class="py-3.5 px-4">' +
+                '<div class="flex items-center gap-2 mb-1">' +
+                  getSubtestBadgeHtml(detectSubtestCode(sub ? sub.name : '')) +
+                  '<span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Bab ' + escapeHtml(mod.order_number) + '</span>' +
+                '</div>' +
+                '<div class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">' + escapeHtml(mod.title) + '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 text-xs">' +
+                (isDone
+                  ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold">Selesai</span>'
+                  : '<span class="px-2.5 py-1 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-semibold">Belum</span>') +
+              '</td>' +
+              '<td class="py-3.5 px-4 text-xs">' +
+                (isCbt
+                  ? '<span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 font-bold">Sudah Dibuka</span>'
+                  : '<span class="text-zinc-400 dark:text-zinc-500">Belum Dibuka</span>') +
+              '</td>' +
+              '<td class="py-3.5 px-4 text-xs text-zinc-500 dark:text-zinc-400">' + (prog ? formatDateTime(prog.last_accessed_at) : '-') + '</td>' +
+              '<td class="py-3.5 px-4 text-right">' +
+                '<button type="button" data-action="open-module" data-id="' + escapeHtml(mod.id) + '"' +
+                  ' class="px-3 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold cursor-pointer">' +
+                  'Buka' +
+                '</button>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('') : '<tr><td colspan="5" class="py-8 text-center text-xs text-zinc-500">Belum ada modul aktif.</td></tr>';
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            '<div>' +
+              '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">Progres Belajar Saya</h1>' +
+              '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">Rekap status penyelesaian materi dan riwayat pengerjaan CBT per pertemuan.</p>' +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl overflow-hidden">' +
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead>' +
+                    '<tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/60 text-[11px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">' +
+                      '<th class="py-3.5 px-4">Modul Pertemuan</th>' +
+                      '<th class="py-3.5 px-4">Status Materi</th>' +
+                      '<th class="py-3.5 px-4">Status CBT</th>' +
+                      '<th class="py-3.5 px-4">Akses Terakhir</th>' +
+                      '<th class="py-3.5 px-4 text-right">Aksi</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody>' + rowsHtml + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // =====================================================================
+      // HALAMAN ADMIN: RINGKASAN, KELOLA MATERI, PESERTA (IMPOR EXCEL) & PROGRES
+      // =====================================================================
+      function renderAdminOverview() {
+        const totalStudents = state.students.length;
+        const activeStudents = state.students.filter(function (s) { return s.is_active; }).length;
+        const totalModules = state.modules.length;
+        const totalCompleted = state.progress.filter(function (p) { return p.is_completed; }).length;
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            '<div>' +
+              '<span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-yellow-400">Panel Pengelola BRIJ Academy</span>' +
+              '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 mt-0.5">Ringkasan Akademik</h1>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">' +
+              '<div class="glass-card rounded-2xl p-5">' +
+                '<div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Peserta Aktif</div>' +
+                '<div class="text-2xl sm:text-3xl font-black text-amber-600 dark:text-yellow-400 mt-1">' + activeStudents + '<span class="text-sm font-bold text-zinc-400">/' + totalStudents + '</span></div>' +
+              '</div>' +
+              '<div class="glass-card rounded-2xl p-5">' +
+                '<div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Modul Pembelajaran</div>' +
+                '<div class="text-2xl sm:text-3xl font-black text-zinc-950 dark:text-zinc-50 mt-1">' + totalModules + '</div>' +
+              '</div>' +
+              '<div class="glass-card rounded-2xl p-5">' +
+                '<div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Modul Diselesaikan</div>' +
+                '<div class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">' + totalCompleted + '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl p-6 space-y-4">' +
+              '<h2 class="text-base font-extrabold text-zinc-950 dark:text-zinc-100">Aksi Cepat Pengelola</h2>' +
+              '<div class="flex flex-wrap gap-3">' +
+                '<button type="button" data-action="add-subject" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-100 cursor-pointer">+ Tambah Subtes</button>' +
+                '<button type="button" data-action="add-module" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">+ Tambah Modul Materi</button>' +
+                '<button type="button" data-action="add-student" class="px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 text-xs font-extrabold text-yellow-400 cursor-pointer">+ Tambah Peserta</button>' +
+                '<button type="button" data-action="open-import-students" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Impor Excel Peserta</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderAdminModules() {
+        const subjectCards = state.subjects.map(function (s) {
+          const count = state.modules.filter(function (m) { return m.subject_id === s.id; }).length;
+          return (
+            '<div class="glass-card rounded-2xl p-4 flex items-start justify-between gap-3">' +
+              '<div class="space-y-1">' +
+                '<div class="flex items-center gap-2">' +
+                  getSubtestBadgeHtml(detectSubtestCode(s.name)) +
+                  '<span class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">' + count + ' Modul</span>' +
+                '</div>' +
+                '<div class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">' + escapeHtml(s.name) + '</div>' +
+                '<p class="text-xs text-zinc-500 dark:text-zinc-400">' + escapeHtml(s.description || '') + '</p>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<button type="button" data-action="edit-subject" data-id="' + escapeHtml(s.id) + '" class="p-2 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-amber-700 dark:text-yellow-400 cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" data-action="delete-subject" data-id="' + escapeHtml(s.id) + '" data-label="' + escapeHtml(s.name) + '" class="p-2 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const modRows = state.modules.length > 0 ? state.modules.map(function (m) {
+          const sub = state.subjects.find(function (s) { return s.id === m.subject_id; });
+          return (
+            '<tr class="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/50">' +
+              '<td class="py-3.5 px-4">' +
+                '<div class="flex items-center gap-2 mb-1">' +
+                  getSubtestBadgeHtml(detectSubtestCode(sub ? sub.name : '')) +
+                  '<span class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">Bab ' + escapeHtml(m.order_number) + '</span>' +
+                '</div>' +
+                '<div class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">' + escapeHtml(m.title) + '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 text-xs">' +
+                '<div class="flex flex-wrap gap-1.5">' +
+                  (m.video_embed_url ? '<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 font-semibold">Video</span>' : '') +
+                  (m.material_url ? '<span class="px-2 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold">PDF</span>' : '') +
+                  (m.cbt_url ? '<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">CBT</span>' : '') +
+                '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 text-xs">' +
+                (m.is_active
+                  ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold">Aktif</span>'
+                  : '<span class="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-500 font-semibold">Draft</span>') +
+              '</td>' +
+              '<td class="py-3.5 px-4 text-right">' +
+                '<div class="inline-flex items-center gap-1">' +
+                  '<button type="button" data-action="edit-module" data-id="' + escapeHtml(m.id) + '" class="p-2 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-amber-700 dark:text-yellow-400 cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+                  '<button type="button" data-action="delete-module" data-id="' + escapeHtml(m.id) + '" data-label="' + escapeHtml(m.title) + '" class="p-2 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('') : '<tr><td colspan="4" class="py-8 text-center text-xs text-zinc-500">Belum ada modul. Klik "+ Tambah Modul".</td></tr>';
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+              '<div>' +
+                '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">Kelola Materi &amp; Modul</h1>' +
+                '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">Atur kategori subtes TWK, TIU, TKP beserta link video, PDF, dan ujian CBT.</p>' +
+              '</div>' +
+              '<div class="flex flex-wrap gap-2">' +
+                '<button type="button" data-action="add-subject" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-100 cursor-pointer">+ Subtes</button>' +
+                '<button type="button" data-action="add-module" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">+ Tambah Modul</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 md:grid-cols-3 gap-4">' + subjectCards + '</div>' +
+
+            '<div class="glass-card rounded-2xl overflow-hidden">' +
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead>' +
+                    '<tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/60 text-[11px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">' +
+                      '<th class="py-3.5 px-4">Modul Pertemuan</th>' +
+                      '<th class="py-3.5 px-4">Komponen</th>' +
+                      '<th class="py-3.5 px-4">Status</th>' +
+                      '<th class="py-3.5 px-4 text-right">Aksi</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody>' + modRows + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderAdminStudents() {
+        const rowsHtml = state.students.length > 0 ? state.students.map(function (s) {
+          return (
+            '<tr class="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/50">' +
+              '<td class="py-3.5 px-4">' +
+                '<div class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">' + escapeHtml(s.full_name) + '</div>' +
+                '<div class="text-[11px] text-zinc-500 dark:text-zinc-400">' + escapeHtml(s.class_name || 'Umum') + '</div>' +
+              '</td>' +
+              '<td class="py-3.5 px-4 font-mono text-xs text-zinc-800 dark:text-zinc-200">' + escapeHtml(s.username) + '</td>' +
+              '<td class="py-3.5 px-4 font-mono text-xs text-amber-700 dark:text-yellow-400">' + escapeHtml(s.password) + '</td>' +
+              '<td class="py-3.5 px-4 text-xs">' +
+                (s.is_active
+                  ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold">Aktif</span>'
+                  : '<span class="px-2.5 py-0.5 rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 font-bold">Nonaktif</span>') +
+              '</td>' +
+              '<td class="py-3.5 px-4 text-right">' +
+                '<div class="inline-flex items-center gap-1">' +
+                  '<button type="button" data-action="edit-student" data-id="' + escapeHtml(s.id) + '" class="p-2 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-amber-700 dark:text-yellow-400 cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+                  '<button type="button" data-action="delete-student" data-id="' + escapeHtml(s.id) + '" data-label="' + escapeHtml(s.full_name) + '" class="p-2 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('') : '<tr><td colspan="5" class="py-8 text-center text-xs text-zinc-500">Belum ada akun peserta terdaftar.</td></tr>';
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
+              '<div>' +
+                '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">Kelola Akun Peserta</h1>' +
+                '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">Kelola akun peserta secara satuan atau impor massal menggunakan file Excel (.xlsx).</p>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<button type="button" data-action="download-student-template"' +
+                  ' class="px-3.5 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">' +
+                  '<i data-lucide="download" class="w-3.5 h-3.5"></i> Template Excel' +
+                '</button>' +
+                '<button type="button" data-action="open-import-students"' +
+                  ' class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer">' +
+                  '<i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Impor Excel' +
+                '</button>' +
+                '<button type="button" data-action="add-student"' +
+                  ' class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold cursor-pointer">' +
+                  '+ Tambah Peserta' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl overflow-hidden">' +
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead>' +
+                    '<tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/60 text-[11px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">' +
+                      '<th class="py-3.5 px-4">Nama &amp; Batch</th>' +
+                      '<th class="py-3.5 px-4">Username</th>' +
+                      '<th class="py-3.5 px-4">Password</th>' +
+                      '<th class="py-3.5 px-4">Status</th>' +
+                      '<th class="py-3.5 px-4 text-right">Aksi</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody>' + rowsHtml + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderAdminProgress() {
+        const uniqueClasses = Array.from(new Set(state.students.map(function (s) { return s.class_name || 'Umum'; })));
+        const classOpts = '<option value="ALL">Semua Kelas / Batch</option>' +
+          uniqueClasses.map(function (c) {
+            return '<option value="' + escapeHtml(c) + '" ' + (state.progressClassFilter === c ? 'selected' : '') + '>' + escapeHtml(c) + '</option>';
+          }).join('');
+
+        const subOpts = '<option value="ALL">Semua Subtes</option>' +
+          state.subjects.map(function (s) {
+            return '<option value="' + escapeHtml(s.id) + '" ' + (state.progressSubjectFilter === s.id ? 'selected' : '') + '>' + escapeHtml(s.name) + '</option>';
+          }).join('');
+
+        const filteredStudents = state.students.filter(function (s) {
+          if (state.progressClassFilter === 'ALL') return true;
+          return (s.class_name || 'Umum') === state.progressClassFilter;
+        });
+
+        const filteredModules = state.modules.filter(function (m) {
+          if (state.progressSubjectFilter === 'ALL') return true;
+          return m.subject_id === state.progressSubjectFilter;
+        });
+
+        const combinations = [];
+        filteredStudents.forEach(function (stu) {
+          filteredModules.forEach(function (mod) {
+            const prog = state.progress.find(function (p) {
+              return p.student_id === stu.id && p.module_id === mod.id;
+            }) || null;
+            combinations.push({ stu: stu, mod: mod, prog: prog });
+          });
+        });
+
+        const rowsHtml = combinations.length > 0 ? combinations.map(function (row) {
+          const isDone = row.prog && row.prog.is_completed;
+          const isCbt = row.prog && row.prog.cbt_clicked;
+          return (
+            '<tr class="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/50">' +
+              '<td class="py-3 px-4">' +
+                '<div class="text-xs font-bold text-zinc-900 dark:text-zinc-100">' + escapeHtml(row.stu.full_name) + '</div>' +
+                '<div class="text-[11px] text-zinc-500">' + escapeHtml(row.stu.class_name || 'Umum') + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-4 text-xs text-zinc-800 dark:text-zinc-200">' + escapeHtml(row.mod.title) + '</td>' +
+              '<td class="py-3 px-4 text-xs">' +
+                (isDone
+                  ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold">Selesai</span>'
+                  : '<span class="px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-500">Belum</span>') +
+              '</td>' +
+              '<td class="py-3 px-4 text-xs">' +
+                (isCbt
+                  ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 font-bold">Sudah Klik CBT</span>'
+                  : '<span class="text-zinc-400">Belum</span>') +
+              '</td>' +
+              '<td class="py-3 px-4 text-xs text-zinc-500">' + (row.prog ? formatDateTime(row.prog.last_accessed_at) : '-') + '</td>' +
+            '</tr>'
+          );
+        }).join('') : '<tr><td colspan="5" class="py-8 text-center text-xs text-zinc-500">Belum ada data progres untuk filter ini.</td></tr>';
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+              '<div>' +
+                '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">Pantau Progres Peserta</h1>' +
+                '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">Monitoring penyelesaian modul dan klik ujian CBT secara real-time.</p>' +
+              '</div>' +
+              '<div class="flex flex-wrap gap-2">' +
+                '<select data-select="filter-progress-class" class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200">' + classOpts + '</select>' +
+                '<select data-select="filter-progress-subject" class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200">' + subOpts + '</select>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl overflow-hidden">' +
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead>' +
+                    '<tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/60 text-[11px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">' +
+                      '<th class="py-3.5 px-4">Peserta</th>' +
+                      '<th class="py-3.5 px-4">Modul Pertemuan</th>' +
+                      '<th class="py-3.5 px-4">Materi</th>' +
+                      '<th class="py-3.5 px-4">Ujian CBT</th>' +
+                      '<th class="py-3.5 px-4">Akses Terakhir</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody>' + rowsHtml + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // =====================================================================
+      // SHELL APLIKASI RESPONSIF (SIDEBAR DESKTOP & FLOATING BOTTOM BAR MOBILE)
+      // =====================================================================
+      function renderShell() {
+        const isAdmin = state.user.role === 'admin';
+        const navItems = isAdmin ? [
+          { id: 'overview', label: 'Ringkasan', shortLabel: 'Ringkasan', icon: 'layout-dashboard' },
+          { id: 'modules', label: 'Kelola Materi & Modul', shortLabel: 'Materi', icon: 'book-open' },
+          { id: 'students', label: 'Kelola Peserta', shortLabel: 'Peserta', icon: 'users' },
+          { id: 'progress', label: 'Pantau Progres', shortLabel: 'Progres', icon: 'bar-chart-3' }
+        ] : [
+          { id: 'dashboard', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
+          { id: 'catalog', label: 'Ruang Belajar', shortLabel: 'Belajar', icon: 'play-square' },
+          { id: 'my-progress', label: 'Progres Saya', shortLabel: 'Progres', icon: 'check-square' }
+        ];
+
+        const desktopNavHtml = navItems.map(function (item) {
+          const active = state.activeMenu === item.id;
+          return (
+            '<button type="button" data-action="navigate" data-menu="' + item.id + '"' +
+              ' class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition cursor-pointer ' +
+              (active
+                ? 'bg-yellow-400 text-zinc-950 shadow-md shadow-yellow-500/20'
+                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 hover:text-zinc-950 dark:hover:text-zinc-100') + '">' +
+              '<i data-lucide="' + item.icon + '" class="w-4 h-4 shrink-0"></i>' +
+              '<span>' + escapeHtml(item.label) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        const mobileNavHtml = navItems.map(function (item) {
+          const active = state.activeMenu === item.id;
+          return (
+            '<button type="button" data-action="navigate" data-menu="' + item.id + '"' +
+              ' class="flex-1 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold transition cursor-pointer ' +
+              (active
+                ? 'bg-yellow-400 text-zinc-950'
+                : 'text-zinc-500 dark:text-zinc-400') + '">' +
+              '<i data-lucide="' + item.icon + '" class="w-4 h-4"></i>' +
+              '<span>' + escapeHtml(item.shortLabel) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        let mainContentHtml = '';
+        if (isAdmin) {
+          if (state.activeMenu === 'modules') mainContentHtml = renderAdminModules();
+          else if (state.activeMenu === 'students') mainContentHtml = renderAdminStudents();
+          else if (state.activeMenu === 'progress') mainContentHtml = renderAdminProgress();
+          else mainContentHtml = renderAdminOverview();
+        } else {
+          if (state.activeMenu === 'catalog') {
+            mainContentHtml = state.activeModuleId
+              ? renderStudentModuleDetail(state.activeModuleId)
+              : renderStudentCatalog();
+          } else if (state.activeMenu === 'my-progress') {
+            mainContentHtml = renderStudentProgressPage();
+          } else {
+            mainContentHtml = renderStudentDashboard();
+          }
+        }
+
+        const userNameDisplay = isAdmin
+          ? (state.user.data.email || 'Administrator')
+          : (state.user.data.full_name || 'Peserta');
+        const userRoleDisplay = isAdmin ? 'Admin Pengelola' : (state.user.data.class_name || 'Peserta SKD');
+
+        return (
+          '<div class="flex-1 flex overflow-hidden">' +
+            '<aside class="hidden md:flex md:w-64 md:flex-col glass-sidebar p-4 justify-between shrink-0">' +
+              '<div class="space-y-6">' +
+                '<div class="flex items-center gap-3 px-1">' +
+                  '<div class="w-9 h-9 rounded-xl bg-yellow-400 text-zinc-950 font-black text-sm flex items-center justify-center shadow-md shadow-yellow-500/20">BA</div>' +
+                  '<div>' +
+                    '<div class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50 leading-none">BRIJ <span class="text-amber-600 dark:text-yellow-400">Academy</span></div>' +
+                    '<div class="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mt-1">TWK • TIU • TKP</div>' +
+                  '</div>' +
+                '</div>' +
+
+                (IS_PREVIEW
+                  ? '<div class="px-3 py-1.5 rounded-xl bg-amber-100/80 dark:bg-yellow-400/10 border border-amber-300 dark:border-yellow-400/30 text-[10px] font-extrabold text-amber-800 dark:text-yellow-300 text-center">MODE PREVIEW AKTIF</div>'
+                  : '') +
+
+                '<nav class="space-y-1.5">' + desktopNavHtml + '</nav>' +
+              '</div>' +
+
+              '<div class="space-y-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">' +
+                '<div class="flex items-center justify-between gap-2 px-1">' +
+                  '<div class="min-w-0">' +
+                    '<div class="text-xs font-extrabold text-zinc-900 dark:text-zinc-100 truncate">' + escapeHtml(userNameDisplay) + '</div>' +
+                    '<div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">' + escapeHtml(userRoleDisplay) + '</div>' +
+                  '</div>' +
+                  renderThemeToggleBtn(true) +
+                '</div>' +
+                '<button type="button" data-action="logout"' +
+                  ' class="w-full py-2.5 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">' +
+                  '<i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar' +
+                '</button>' +
+              '</div>' +
+            '</aside>' +
+
+            '<div class="flex-1 flex flex-col overflow-hidden">' +
+              '<header class="md:hidden flex items-center justify-between gap-2 px-4 py-3 border-b border-zinc-200 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-lg shrink-0">' +
+                '<div class="flex items-center gap-2.5">' +
+                  '<div class="w-8 h-8 rounded-xl bg-yellow-400 text-zinc-950 font-black text-xs flex items-center justify-center">BA</div>' +
+                  '<div>' +
+                    '<div class="text-xs font-extrabold text-zinc-950 dark:text-zinc-50 leading-none">BRIJ Academy</div>' +
+                    '<div class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate max-w-[140px]">' + escapeHtml(userNameDisplay) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  renderThemeToggleBtn(true) +
+                  '<button type="button" data-action="logout" title="Keluar"' +
+                    ' class="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 cursor-pointer">' +
+                    '<i data-lucide="log-out" class="w-4 h-4"></i>' +
+                  '</button>' +
+                '</div>' +
+              '</header>' +
+
+              '<main class="flex-1 overflow-y-auto brij-scroll px-4 sm:px-6 lg:px-8 pt-6 pb-24 md:pb-8">' +
+                '<div class="max-w-6xl mx-auto">' + mainContentHtml + '</div>' +
+              '</main>' +
+            '</div>' +
+
+            '<nav class="md:hidden fixed bottom-3 inset-x-3 z-40 glass-bottom-nav rounded-2xl p-1.5 flex items-center gap-1">' +
+              mobileNavHtml +
+            '</nav>' +
+          '</div>'
+        );
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          try {
+            window.lucide.createIcons();
+          } catch (e) {}
+        }
+      }
+
+      function render() {
+        const screenHost = document.getElementById('brij-screen-host');
+        if (!screenHost) return;
+        applyThemeClass();
+
+        try {
+          let screenHtml = '';
+          if (!state.user) {
+            screenHtml = state.authView === 'login' ? renderLoginPage() : renderLandingPage();
+          } else {
+            screenHtml = renderShell();
+          }
+
+          if (state.user || state.authView !== 'landing') {
+            stopInteractiveParticles();
+          }
+
+          destroyYoutubePlayer();
+          screenHost.innerHTML = screenHtml;
+          refreshIcons();
+
+          if (!state.user && state.authView === 'landing') {
+            initInteractiveParticles();
+          } else if (state.user && state.user.role === 'student' && state.activeMenu === 'catalog' && state.activeModuleId) {
+            initYoutubePlayerOverlay();
+          }
+        } catch (err) {
+          screenHost.innerHTML =
+            '<div class="flex-1 flex items-center justify-center p-6">' +
+              '<div class="glass-card max-w-md rounded-2xl p-6 text-center space-y-2">' +
+                '<h2 class="text-base font-extrabold text-red-500">Terjadi Kesalahan Tampilan</h2>' +
+                '<p class="text-xs text-zinc-500 dark:text-zinc-400">' + escapeHtml(err && err.message ? err.message : 'Silakan muat ulang halaman.') + '</p>' +
+              '</div>' +
+            '</div>';
+        }
+      }
+
+      // =====================================================================
+      // GLOBAL EVENT DELEGATION (CLICK, SUBMIT, INPUT, CHANGE)
+      // =====================================================================
+      document.addEventListener('click', function (e) {
+        const target = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+        if (!target) return;
+
+        const action = target.getAttribute('data-action');
+        const id = target.getAttribute('data-id');
+
+        if (action === 'toggle-theme') {
+          toggleTheme();
+        } else if (action === 'go-login') {
+          state.authView = 'login';
+          render();
+        } else if (action === 'go-landing') {
+          state.authView = 'landing';
+          render();
+        } else if (action === 'quick-demo') {
+          handleQuickDemoLogin(target.getAttribute('data-role'));
+        } else if (action === 'toggle-password') {
+          const inp = document.getElementById('brij-login-password');
+          if (inp) {
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+          }
+        } else if (action === 'logout') {
+          handleLogout();
+        } else if (action === 'navigate') {
+          state.activeMenu = target.getAttribute('data-menu') || 'dashboard';
+          state.activeModuleId = null;
+          render();
+        } else if (action === 'filter-subject') {
+          state.subjectFilter = target.getAttribute('data-filter') || 'ALL';
+          render();
+        } else if (action === 'open-module') {
+          state.activeMenu = 'catalog';
+          state.activeModuleId = id;
+          render();
+        } else if (action === 'back-catalog') {
+          state.activeModuleId = null;
+          render();
+        } else if (action === 'toggle-complete') {
+          toggleModuleComplete(id);
+        } else if (action === 'click-cbt') {
+          markCbtClicked(id);
+        } else if (action === 'resume-yt-video') {
+          resumeYoutubeVideo();
+        } else if (action === 'replay-yt-video') {
+          replayYoutubeVideo();
+        } else if (action === 'download-student-template') {
+          downloadStudentExcelTemplate();
+        } else if (action === 'open-import-students') {
+          state.importPreviewRows = [];
+          state.importFileName = '';
+          state.importBusy = false;
+          renderImportModalContent();
+        } else if (action === 'execute-import-students') {
+          executeBulkImportStudents();
+        } else if (action === 'close-modal') {
+          closeModal();
+        } else if (action === 'close-modal-backdrop') {
+          if (e.target === target) closeModal();
+        } else if (action === 'add-subject') {
+          showSubjectModal(null);
+        } else if (action === 'edit-subject') {
+          showSubjectModal(id);
+        } else if (action === 'delete-subject') {
+          showConfirmDeleteModal('subject', id, target.getAttribute('data-label') || 'subtes ini');
+        } else if (action === 'add-module') {
+          showModuleModal(null);
+        } else if (action === 'edit-module') {
+          showModuleModal(id);
+        } else if (action === 'delete-module') {
+          showConfirmDeleteModal('module', id, target.getAttribute('data-label') || 'modul ini');
+        } else if (action === 'add-student') {
+          showStudentModal(null);
+        } else if (action === 'edit-student') {
+          showStudentModal(id);
+        } else if (action === 'delete-student') {
+          showConfirmDeleteModal('student', id, target.getAttribute('data-label') || 'peserta ini');
+        } else if (action === 'confirm-delete') {
+          deleteEntity(target.getAttribute('data-entity'), id);
+        }
+      });
+
+      document.addEventListener('submit', function (e) {
+        const form = e.target && e.target.closest ? e.target.closest('form[data-form]') : null;
+        if (!form) return;
+        e.preventDefault();
+
+        const formType = form.getAttribute('data-form');
+        const fd = new FormData(form);
+        const obj = {};
+        fd.forEach(function (val, key) {
+          obj[key] = val;
+        });
+
+        if (formType === 'unified-login') {
+          handleUnifiedLogin(obj.identifier, obj.password);
+        } else if (formType === 'subject') {
+          saveSubject(obj);
+        } else if (formType === 'module') {
+          saveModule(obj);
+        } else if (formType === 'student') {
+          saveStudent(obj);
+        }
+      });
+
+      document.addEventListener('input', function (e) {
+        const inp = e.target && e.target.closest ? e.target.closest('[data-input]') : null;
+        if (!inp) return;
+        if (inp.getAttribute('data-input') === 'search-module') {
+          const pos = inp.selectionStart;
+          state.searchQuery = inp.value;
+          render();
+          const reRendered = document.querySelector('[data-input="search-module"]');
+          if (reRendered) {
+            reRendered.focus();
+            try { reRendered.setSelectionRange(pos, pos); } catch (err) {}
+          }
+        }
+      });
+
+      document.addEventListener('change', function (e) {
+        const fileInp = e.target && e.target.closest ? e.target.closest('input[data-file="import-students"]') : null;
+        if (fileInp && fileInp.files && fileInp.files[0]) {
+          handleExcelFileSelected(fileInp.files[0]);
+          return;
+        }
+        const sel = e.target && e.target.closest ? e.target.closest('[data-select]') : null;
+        if (!sel) return;
+        const selType = sel.getAttribute('data-select');
+        if (selType === 'filter-progress-class') {
+          state.progressClassFilter = sel.value;
+          render();
+        } else if (selType === 'filter-progress-subject') {
+          state.progressSubjectFilter = sel.value;
+          render();
+        }
+      });
+
+      // =====================================================================
+      // BOOTSTRAP APLIKASI (DENGAN PENANGANAN ERROR AMAN)
+      // =====================================================================
+      async function boot() {
+        try {
+          initPWA();
+          if (IS_PREVIEW) {
+            initPreviewDataIfNeeded();
+          } else {
+            await restoreSessionOnBoot();
+          }
+        } catch (err) {
+          showToast('Peringatan inisialisasi: ' + (err && err.message ? err.message : 'Mode standar aktif'), 'info');
+        }
+        render();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+      window.addEventListener('load', refreshIcons);
+    })();
+  </script>
+</body>
+</html>
