@@ -74,9 +74,12 @@
     }
 
     #brij-particles-canvas {
-      position: fixed;
+      position: absolute;
       top: 0;
+      right: 0;
+      bottom: 0;
       left: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
@@ -172,6 +175,54 @@
     .animate-fade-up {
       animation: fadeUp 0.28s ease-out forwards;
     }
+
+    /* Styling Khusus Landing Page (Palet Hitam/Zinc & Kuning Emas) */
+    .brij-scroll {
+      scroll-behavior: smooth;
+    }
+
+    .brij-hero-rays {
+      background-color: #FAFAFA;
+      background-image: repeating-conic-gradient(
+        from 0deg at 68% 66%,
+        rgba(250, 204, 21, 0.14) 0deg 8deg,
+        rgba(250, 250, 250, 0.96) 8deg 16deg
+      );
+    }
+
+    .dark .brij-hero-rays {
+      background-color: #09090B;
+      background-image: repeating-conic-gradient(
+        from 0deg at 68% 66%,
+        rgba(250, 204, 21, 0.085) 0deg 8deg,
+        rgba(9, 9, 11, 0.96) 8deg 16deg
+      );
+    }
+
+    .brij-strike-line {
+      position: relative;
+      display: inline-block;
+    }
+    .brij-strike-line::after {
+      content: '';
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      top: 52%;
+      height: 0.13em;
+      background-color: #09090B;
+      border-radius: 9999px;
+      transform: translateY(-50%);
+    }
+
+    @keyframes brijOrderPulse {
+      0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.72); }
+      70% { box-shadow: 0 0 0 12px rgba(250, 204, 21, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+    }
+    .brij-order-highlight {
+      animation: brijOrderPulse 1.1s ease-out 1;
+    }
   </style>
 </head>
 <body class="m-0 p-0 overflow-hidden antialiased select-none sm:select-auto">
@@ -192,6 +243,128 @@
       const IS_PREVIEW = false; // Ubah ke true hanya untuk uji coba lokal tanpa koneksi Supabase
       const SUPABASE_URL = "https://dkzprjolqyzeawvbzedr.supabase.co";
       const SUPABASE_ANON_KEY = "sb_publishable_ol-cJjFOvuSr9TY5pQx3KQ_vUS-98N_";
+
+      // =====================================================================
+      // KONFIGURASI LANDING PAGE, PAKET & PEMBAYARAN QRIS MANUAL VIA WHATSAPP
+      // (Bisa diubah langsung dari Panel Admin -> Pengaturan Web;
+      //  tersinkron ke tabel Supabase `site_settings` + cadangan lokal)
+      // =====================================================================
+      const SETTINGS_TABLE = 'site_settings';
+      const SETTINGS_ROW_ID = 'landing';
+      const SETTINGS_LOCAL_KEY = 'brij_site_settings';
+
+      const SITE_SETTINGS_SQL = [
+        'CREATE TABLE IF NOT EXISTS public.site_settings (',
+        '  id text PRIMARY KEY,',
+        "  config jsonb NOT NULL DEFAULT '{}'::jsonb,",
+        '  updated_at timestamptz NOT NULL DEFAULT now()',
+        ');',
+        '',
+        'ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;',
+        '',
+        'DROP POLICY IF EXISTS "Public can read site settings" ON public.site_settings;',
+        'CREATE POLICY "Public can read site settings"',
+        '  ON public.site_settings FOR SELECT',
+        '  USING (true);',
+        '',
+        'DROP POLICY IF EXISTS "Admin can insert site settings" ON public.site_settings;',
+        'CREATE POLICY "Admin can insert site settings"',
+        '  ON public.site_settings FOR INSERT',
+        "  WITH CHECK (auth.role() = 'authenticated');",
+        '',
+        'DROP POLICY IF EXISTS "Admin can update site settings" ON public.site_settings;',
+        'CREATE POLICY "Admin can update site settings"',
+        '  ON public.site_settings FOR UPDATE',
+        "  USING (auth.role() = 'authenticated')",
+        "  WITH CHECK (auth.role() = 'authenticated');"
+      ].join('\n');
+
+      const DEFAULT_LANDING_CONFIG = {
+        heroHookTop: 'Target lolos',
+        heroHookBig: 'SKD.',
+        heroHookSub: 'Bukan soal paling pintar. Tapi soal paling konsisten.',
+        heroDescription: 'Video pembahasan terarah, modul PDF ringkas, dan latihan CBT terstruktur. Alur belajarnya kami buka untuk kamu.',
+        heroCtaTitle: 'Coba simulasi gratis',
+        heroCtaSubtitle: 'Lihat alur belajar, modul & CBT siap pakai',
+        heroMatrixCount: '100',
+        heroMatrixTitle: 'tryout SKD & LMS',
+        heroMatrixSubtitle: 'Video, PDF & soal lengkap pembahasan',
+        founderName: 'Tim Pengajar BRIJ Academy',
+        founderRole: 'Platform Belajar & Persiapan CBT',
+        founderPhotoUrl: '',
+        disclaimerShort: '*Bimbel swasta/mandiri, bukan layanan pemerintah*',
+        disclaimerFull: 'Bimbel swasta, tidak berafiliasi dengan BKN, KemenPANRB, atau instansi pemerintah mana pun.',
+        freeTrialUrl: '',
+
+        // GAMBAR QRIS MANUAL: isi URL langsung atau unggah gambar lewat Panel Admin
+        qrisImageUrl: '',
+        qrisMerchantName: 'BRIJ Academy',
+
+        // DAFTAR NOMOR WHATSAPP ADMIN (format internasional tanpa +)
+        whatsappAdmins: [
+          { label: 'WhatsApp Admin', display: '0852-5627-0243', phone: '6285256270243' }
+        ],
+        waOrderGreeting: 'Halo Admin BRIJ Academy, saya ingin memesan paket belajar & tryout SKD:',
+        waConsultGreeting: 'Halo Admin BRIJ Academy, saya ingin ikut jadwal konsultasi / tanya seputar persiapan SKD.',
+        instagramHandle: '@brijacademy',
+        instagramUrl: 'https://instagram.com/',
+
+        // TIPS SINGKAT SKD
+        tips: {
+          twk: 'Jangan hanya menghafal sila dan pasal. Latih penerapannya pada kasus sehari-hari dan soal penalaran HOTS.',
+          tiu: 'Kerjakan yang mudah dahulu. Soal hitungan atau analitis yang macet ditandai, lalu kembali di akhir.',
+          tkp: 'Pilih tindakan yang menyelesaikan masalah dan sesuai aturan. Jawab semua soal karena tiap pilihan bernilai.'
+        },
+
+        // JADWAL KONSULTASI / LIVE TANYA JAWAB
+        consultTitle: 'Konsultasi langsung, tanya sepuasnya',
+        consultDescription: 'Kami bagikan strategi belajar dan pengalaman menghadapi SKD, dari membagi waktu sampai mengevaluasi skor CBT.',
+        consultSchedules: [
+          { day: 'Kamis', time: '20.00 WITA' },
+          { day: 'Sabtu', time: '20.00 WITA' }
+        ],
+        consultNote: 'Satu jam, sampai pukul 21.00 WITA. Untuk wilayah WIB, pukul 19.00 sampai 20.00.',
+
+        // PAKET DEFAULT & DAFTAR PAKET (sinkron ke Matriks Hero, Kartu Tiket, Form QRIS)
+        defaultPackageId: 'pkg-5',
+        packages: [
+          { id: 'pkg-1', qty: '1', unit: 'tryout', name: '1 Tryout + Akses Portal', price: 10000, saving: 0, note: 'Coba dulu', perUnit: 'Untuk coba dulu', featured: false, badge: '', active: true },
+          { id: 'pkg-5', qty: '5', unit: 'tryout', name: '5 Tryout + Akses Portal', price: 39000, saving: 11000, note: 'Hemat Rp11.000', perUnit: 'Rp7.800 per tryout', featured: false, badge: '', active: true },
+          { id: 'pkg-10', qty: '10', unit: 'tryout', name: '10 Tryout + Akses Portal', price: 69000, saving: 31000, note: 'Hemat Rp31.000', perUnit: 'Rp6.900 per tryout', featured: false, badge: '', active: true },
+          { id: 'pkg-20', qty: '20', unit: 'tryout', name: '20 Tryout + Akses Portal', price: 129000, saving: 71000, note: 'Hemat Rp71.000', perUnit: 'Rp6.450 per tryout', featured: false, badge: '', active: true },
+          { id: 'pkg-50', qty: '50', unit: 'tryout', name: '50 Tryout + Akses Portal', price: 249000, saving: 251000, note: 'Hemat Rp251.000', perUnit: 'Rp4.980 per tryout', featured: false, badge: '', active: true },
+          { id: 'pkg-100', qty: '100', unit: 'tryout', name: '100 Tryout + Akses Portal', price: 399000, saving: 601000, note: 'Hemat Rp601.000', perUnit: 'Rp3.990 per tryout', featured: true, badge: 'Paling hemat', active: true }
+        ],
+
+        faqs: [
+          {
+            q: 'Bayarnya lewat apa?',
+            a: 'QRIS manual via WhatsApp. Bisa dipindai dari m-banking atau e-wallet apa pun (BCA, BRI, Mandiri, BNI, Dana, OVO, GoPay, ShopeePay) yang mendukung QRIS.'
+          },
+          {
+            q: 'Setelah bayar, bagaimana membuka aksesnya?',
+            a: 'Kirim bukti pembayaran QRIS ke WhatsApp admin. Setelah diverifikasi, admin mengirimkan Username/ID peserta dan Password untuk dipakai di menu Masuk.'
+          },
+          {
+            q: 'Berapa lama akses portal berlaku?',
+            a: 'Sesuai paket yang dipilih (akses selamanya untuk materi & tryout yang sudah terbuka). Kamu bisa membukanya kembali kapan saja.'
+          },
+          {
+            q: 'Apa saja yang didapat di BRIJ Academy?',
+            a: 'Video pembelajaran fokus bebas distraksi, bahan ajar PDF/slide ringkas, tautan latihan CBT per pertemuan, dan pelacakan progres TWK, TIU, dan TKP.'
+          },
+          {
+            q: 'Apakah dijamin lolos?',
+            a: 'Tidak ada yang bisa menjamin. Latihan dan tryout membantumu mengukur kemampuan secara objektif dan mengetahui bagian yang harus diperbaiki.'
+          }
+        ]
+      };
+
+      function cloneConfig(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      let LANDING_CONFIG = cloneConfig(DEFAULT_LANDING_CONFIG);
 
       // =====================================================================
       // INISIALISASI PWA (MANIFEST DATA URI)
@@ -330,7 +503,17 @@
         progress: [],
         importPreviewRows: [], // Hasil parsing sementara file Excel peserta
         importFileName: '',
-        importBusy: false
+        importBusy: false,
+        selectedOrderPackageId: 'pkg-5', // Paket default pada form QRIS manual via WhatsApp
+        orderCustomerName: '',
+        orderCustomerPhone: '',
+        previewLandingFromAdmin: false,
+        settingsTab: 'wa-qris', // 'wa-qris' | 'packages' | 'hero' | 'schedule-faq' | 'backup'
+        settingsDraft: null,
+        settingsDirty: false,
+        settingsSaving: false,
+        settingsSyncStatus: 'default', // 'default' | 'local' | 'supabase' | 'no_table' | 'error'
+        settingsUpdatedAt: ''
       };
 
       // =====================================================================
@@ -893,6 +1076,9 @@
         destroyYoutubePlayer();
         state.user = null;
         state.activeModuleId = null;
+        state.previewLandingFromAdmin = false;
+        state.settingsDraft = null;
+        state.settingsDirty = false;
         state.authView = 'landing';
         state.subjects = [];
         state.modules = [];
@@ -1776,101 +1962,674 @@
       }
 
       // =====================================================================
+      // HELPER LANDING PAGE & PEMESANAN QRIS MANUAL VIA WHATSAPP
+      // =====================================================================
+      function formatRupiah(num) {
+        return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+      }
+
+      function getVisiblePackages() {
+        const list = (LANDING_CONFIG.packages || []).filter(function (p) {
+          return p && p.active !== false;
+        });
+        return list.length > 0 ? list : (LANDING_CONFIG.packages || []);
+      }
+
+      function getLandingPackageById(pkgId) {
+        const list = getVisiblePackages();
+        return (
+          list.find(function (p) { return p.id === pkgId; }) ||
+          list.find(function (p) { return p.id === LANDING_CONFIG.defaultPackageId; }) ||
+          list[0] ||
+          { id: 'pkg-default', qty: '1', unit: 'tryout', name: 'Paket Belajar', price: 0, saving: 0, note: '', perUnit: '', featured: false, badge: '', active: true }
+        );
+      }
+
+      function getOrderFormValues() {
+        const nameEl = document.getElementById('brij-order-name');
+        const phoneEl = document.getElementById('brij-order-phone');
+        const pkgEl = document.getElementById('brij-order-package');
+        const name = nameEl ? String(nameEl.value || '').trim() : String(state.orderCustomerName || '').trim();
+        const phone = phoneEl ? String(phoneEl.value || '').trim() : String(state.orderCustomerPhone || '').trim();
+        const pkgId = pkgEl ? String(pkgEl.value || '') : state.selectedOrderPackageId;
+        const pkg = getLandingPackageById(pkgId);
+        state.orderCustomerName = name;
+        state.orderCustomerPhone = phone;
+        return { name: name, phone: phone, pkg: pkg };
+      }
+
+      function buildOrderWaMessage(name, phone, pkg, paidMode) {
+        const safePkg = pkg || { name: 'Paket Belajar', price: 0 };
+        const greeting = String(LANDING_CONFIG.waOrderGreeting || 'Halo Admin BRIJ Academy, saya ingin memesan paket belajar & tryout SKD:').trim();
+        const lines = [
+          greeting,
+          '',
+          '• Nama Lengkap: ' + (name || '(Isi nama Anda)'),
+          phone ? ('• No. WhatsApp: ' + phone) : null,
+          '• Paket Dipilih: ' + safePkg.name,
+          '• Nominal Bayar: ' + formatRupiah(safePkg.price),
+          '• Metode Bayar: QRIS Manual',
+          '',
+          paidMode
+            ? 'Saya sudah melakukan transfer melalui QRIS manual. Berikut saya lampirkan bukti pembayarannya untuk aktivasi akun (Username & Password).'
+            : 'Mohon kirimkan kode QRIS pembayaran serta instruksi konfirmasi bukti transfer untuk aktivasi akun.'
+        ].filter(function (item) { return item !== null; });
+        return lines.join('\n');
+      }
+
+      function buildWaUrl(phone, messageText) {
+        const cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
+        return 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(messageText || '');
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg || 'Teks berhasil disalin.', 'success');
+          }).catch(function () {
+            fallbackCopyText(text, successMsg);
+          });
+        } else {
+          fallbackCopyText(text, successMsg);
+        }
+      }
+
+      function fallbackCopyText(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg || 'Teks berhasil disalin.', 'success');
+        } catch (err) {
+          showToast('Gagal menyalin otomatis. Silakan salin manual.', 'error');
+        }
+      }
+
+      function scrollToLandingSection(sectionId) {
+        const target = document.getElementById(sectionId);
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      function updateOrderSummaryDOM() {
+        const pkg = getLandingPackageById(state.selectedOrderPackageId);
+        const nameEl = document.getElementById('brij-order-summary-name');
+        const priceEl = document.getElementById('brij-order-summary-price');
+        const saveEl = document.getElementById('brij-order-summary-saving');
+        const selectEl = document.getElementById('brij-order-package');
+        if (selectEl && selectEl.value !== pkg.id) selectEl.value = pkg.id;
+        if (nameEl) nameEl.textContent = pkg.name;
+        if (priceEl) priceEl.textContent = formatRupiah(pkg.price);
+        if (saveEl) {
+          saveEl.textContent = pkg.saving > 0 ? ('Hemat ' + formatRupiah(pkg.saving)) : pkg.perUnit;
+        }
+      }
+
+      function selectLandingPackage(pkgId) {
+        const pkg = getLandingPackageById(pkgId);
+        state.selectedOrderPackageId = pkg.id;
+        updateOrderSummaryDOM();
+        scrollToLandingSection('beli-paket');
+        const card = document.getElementById('brij-order-card');
+        if (card) {
+          card.classList.remove('brij-order-highlight');
+          void card.offsetWidth;
+          card.classList.add('brij-order-highlight');
+        }
+        setTimeout(function () {
+          const inp = document.getElementById('brij-order-name');
+          if (inp) inp.focus({ preventScroll: true });
+        }, 420);
+        showToast('Paket dipilih: ' + pkg.name + ' (' + formatRupiah(pkg.price) + ')', 'info');
+      }
+
+      function handleOrderWhatsapp(adminPhone, paidMode) {
+        const formVal = getOrderFormValues();
+        if (!formVal.name) {
+          closeModal();
+          showToast('Silakan isi Nama Lengkap terlebih dahulu sebelum lanjut ke WhatsApp.', 'error');
+          scrollToLandingSection('beli-paket');
+          setTimeout(function () {
+            const inp = document.getElementById('brij-order-name');
+            if (inp) inp.focus({ preventScroll: true });
+          }, 260);
+          return;
+        }
+        state.selectedOrderPackageId = formVal.pkg.id;
+        const msg = buildOrderWaMessage(formVal.name, formVal.phone, formVal.pkg, Boolean(paidMode));
+        const url = buildWaUrl(adminPhone, msg);
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast('Membuka WhatsApp dengan format pemesanan QRIS...', 'success');
+      }
+
+      function openQrisManualModal() {
+        const formVal = getOrderFormValues();
+        const pkg = formVal.pkg;
+        const waBtns = LANDING_CONFIG.whatsappAdmins.map(function (adm, idx) {
+          return (
+            '<button type="button" data-action="order-whatsapp" data-phone="' + escapeHtml(adm.phone) + '" data-paid="1"' +
+              ' class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer ' +
+              (idx === 0
+                ? 'bg-yellow-400 hover:bg-yellow-300 text-zinc-950'
+                : 'bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 text-yellow-400 border border-zinc-700') + '">' +
+              '<i data-lucide="message-circle" class="w-4 h-4"></i>' +
+              '<span>Kirim Bukti ke ' + escapeHtml(adm.label) + ' (' + escapeHtml(adm.display) + ')</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        const qrisBox = LANDING_CONFIG.qrisImageUrl
+          ? (
+              '<div class="p-3 rounded-2xl bg-white border border-zinc-200 flex flex-col items-center gap-2">' +
+                '<img src="' + escapeHtml(LANDING_CONFIG.qrisImageUrl) + '" alt="Kode QRIS ' + escapeHtml(LANDING_CONFIG.qrisMerchantName) + '" class="max-h-72 w-auto rounded-xl object-contain" />' +
+                '<div class="text-xs font-bold text-zinc-800">' + escapeHtml(LANDING_CONFIG.qrisMerchantName) + '</div>' +
+              '</div>'
+            )
+          : (
+              '<div class="p-5 rounded-2xl bg-amber-100/80 dark:bg-yellow-400/10 border border-dashed border-amber-400 dark:border-yellow-400/40 text-center space-y-2">' +
+                '<i data-lucide="qr-code" class="w-12 h-12 text-amber-600 dark:text-yellow-400 mx-auto"></i>' +
+                '<div class="text-xs font-extrabold text-zinc-900 dark:text-zinc-100">Kode QRIS Dikirim Admin via WhatsApp</div>' +
+                '<p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">Admin dapat mengunggah gambar QRIS melalui menu <strong>Pengaturan Web</strong> atau mengirimkannya langsung lewat WhatsApp.</p>' +
+              '</div>'
+            );
+
+        openModal(
+          'Pembayaran QRIS Manual via WhatsApp',
+          '<div class="space-y-4 select-text">' +
+            '<div class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3">' +
+              '<div>' +
+                '<div class="text-[11px] font-bold uppercase text-zinc-500">Paket Dipilih</div>' +
+                '<div class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">' + escapeHtml(pkg.name) + '</div>' +
+              '</div>' +
+              '<div class="text-right">' +
+                '<div class="text-[11px] font-bold uppercase text-zinc-500">Total Transfer</div>' +
+                '<div class="font-mono text-base font-extrabold text-amber-600 dark:text-yellow-400">' + escapeHtml(formatRupiah(pkg.price)) + '</div>' +
+              '</div>' +
+            '</div>' +
+            qrisBox +
+            '<ol class="text-xs text-zinc-600 dark:text-zinc-300 space-y-1.5 list-decimal pl-5 leading-relaxed">' +
+              '<li>Scan kode QRIS melalui m-banking atau e-wallet (BCA, BRI, Mandiri, BNI, Dana, OVO, GoPay, ShopeePay).</li>' +
+              '<li>Masukkan nominal tepat sebesar <strong>' + escapeHtml(formatRupiah(pkg.price)) + '</strong> lalu simpan tangkapan layar bukti bayar.</li>' +
+              '<li>Klik tombol WhatsApp di bawah untuk mengirim bukti bayar &amp; menerima Username + Password login.</li>' +
+            '</ol>' +
+            '<div class="space-y-2 pt-1">' +
+              waBtns +
+              '<button type="button" data-action="copy-order-text" class="w-full py-2 px-4 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 cursor-pointer">' +
+                '<i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Format Pesan Order' +
+              '</button>' +
+            '</div>' +
+          '</div>',
+          'max-w-lg'
+        );
+      }
+
+      // =====================================================================
       // RENDER LANDING PAGE & HALAMAN LOGIN TUNGGAL
+      // (Struktur OTW CPNS × Palet Hitam/Zinc & Kuning Emas BRIJ Academy)
       // =====================================================================
       function renderLandingPage() {
+        const selectedPkg = getLandingPackageById(state.selectedOrderPackageId);
+
         const previewBadge = IS_PREVIEW
-          ? '<span class="px-3 py-1 rounded-full bg-amber-100 dark:bg-yellow-400/15 border border-amber-300 dark:border-yellow-400/35 text-amber-800 dark:text-yellow-300 text-[11px] font-bold">Mode Preview Aktif</span>'
+          ? '<span class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-amber-100 dark:bg-yellow-400/15 border border-amber-300 dark:border-yellow-400/35 text-amber-800 dark:text-yellow-300 text-[10px] font-extrabold shrink-0">Preview</span>'
           : '';
 
         const quickDemoStrip = IS_PREVIEW
           ? (
-              '<div class="mt-6 pt-5 border-t border-zinc-200 dark:border-zinc-800/90 flex flex-wrap items-center justify-center gap-2.5">' +
-                '<span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mr-1">Uji Coba Cepat:</span>' +
-                '<button type="button" data-action="quick-demo" data-role="student"' +
-                  ' class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-500 text-xs font-bold text-zinc-800 dark:text-yellow-300 inline-flex items-center gap-1.5 transition cursor-pointer">' +
-                  '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> Demo Peserta' +
+              '<div class="mt-4 flex flex-wrap items-center gap-2">' +
+                '<span class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">Uji cepat:</span>' +
+                '<button type="button" data-action="quick-demo" data-role="student" class="px-3 py-1.5 rounded-lg bg-white/90 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 text-[11px] font-bold text-zinc-800 dark:text-yellow-300 inline-flex items-center gap-1 cursor-pointer">' +
+                  '<i data-lucide="user-check" class="w-3 h-3"></i> Demo Peserta' +
                 '</button>' +
-                '<button type="button" data-action="quick-demo" data-role="admin"' +
-                  ' class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-500 text-xs font-bold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 transition cursor-pointer">' +
-                  '<i data-lucide="shield" class="w-3.5 h-3.5 text-amber-600 dark:text-yellow-400"></i> Demo Admin' +
+                '<button type="button" data-action="quick-demo" data-role="admin" class="px-3 py-1.5 rounded-lg bg-white/90 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 text-[11px] font-bold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1 cursor-pointer">' +
+                  '<i data-lucide="shield" class="w-3 h-3 text-amber-600 dark:text-yellow-400"></i> Demo Admin' +
                 '</button>' +
               '</div>'
             )
           : '';
 
-        return (
-          '<div class="relative flex-1 overflow-y-auto brij-scroll">' +
-            '<canvas id="brij-particles-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>' +
+        // 1. Matriks harga ringkas di Hero kanan atas
+        const visiblePackages = getVisiblePackages();
+        const heroMatrixColsCls = visiblePackages.length === 1 ? 'grid-cols-1' : (visiblePackages.length === 2 || visiblePackages.length === 4 ? 'grid-cols-2' : 'grid-cols-3');
+        const heroMatrixCells = visiblePackages.map(function (p) {
+          return (
+            '<button type="button" data-action="select-package" data-id="' + escapeHtml(p.id) + '"' +
+              ' class="p-2.5 text-center transition hover:opacity-90 cursor-pointer ' +
+              (p.featured
+                ? 'bg-zinc-950 text-yellow-400'
+                : 'bg-yellow-400 text-zinc-950 hover:bg-yellow-300') + '">' +
+              '<div class="text-[10px] font-bold opacity-85">' + escapeHtml(p.qty + ' ' + p.unit) + '</div>' +
+              '<div class="font-mono text-xs sm:text-sm font-extrabold leading-tight mt-0.5">' + escapeHtml(formatRupiah(p.price)) + '</div>' +
+              '<div class="text-[9px] font-bold mt-0.5 ' + (p.featured ? 'text-zinc-200' : 'text-zinc-900/80') + '">' + escapeHtml(p.note) + '</div>' +
+            '</button>'
+          );
+        }).join('');
 
-            '<header class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-3">' +
-              '<div class="flex items-center gap-3">' +
-                '<div class="w-10 h-10 rounded-2xl bg-yellow-400 text-zinc-950 font-black text-base flex items-center justify-center shadow-lg shadow-yellow-500/25">BA</div>' +
-                '<div>' +
-                  '<div class="text-base sm:text-lg font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50 leading-none">BRIJ <span class="text-amber-600 dark:text-yellow-400">Academy</span></div>' +
-                  '<div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mt-0.5">TWK • TIU • TKP &amp; CBT Portal</div>' +
-                '</div>' +
+        // 2. Visual lingkaran emas mentor / emblem di Hero kanan bawah
+        const heroVisualInner = LANDING_CONFIG.founderPhotoUrl
+          ? '<img src="' + escapeHtml(LANDING_CONFIG.founderPhotoUrl) + '" alt="' + escapeHtml(LANDING_CONFIG.founderName) + '" class="w-full h-full object-cover object-top" />'
+          : (
+              '<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-yellow-300 via-yellow-400 to-amber-500">' +
+                '<div class="w-20 h-20 rounded-3xl bg-zinc-950 text-yellow-400 font-black text-3xl flex items-center justify-center shadow-2xl mb-3">BA</div>' +
+                '<div class="text-lg font-black text-zinc-950 leading-tight">TWK • TIU • TKP</div>' +
+                '<div class="text-xs font-extrabold text-zinc-900/80 mt-1">Video • Modul PDF • CBT Terpadu</div>' +
+              '</div>'
+            );
+
+        // 3. Kartu tiket harga di section #harga
+        const ticketCardsHtml = visiblePackages.map(function (p) {
+          const isFeat = Boolean(p.featured);
+          const cardCls = isFeat
+            ? 'bg-yellow-400 text-zinc-950 border-yellow-300 shadow-2xl shadow-yellow-500/20'
+            : 'bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 border-zinc-200 dark:border-zinc-800';
+          const dividerCls = isFeat ? 'border-zinc-950/30' : 'border-zinc-300 dark:border-zinc-700';
+          const subTextCls = isFeat ? 'text-zinc-900/80' : 'text-zinc-500 dark:text-zinc-400';
+          const notchBorderCls = isFeat ? 'border-yellow-300' : 'border-zinc-200 dark:border-zinc-800';
+
+          return (
+            '<div class="relative rounded-2xl border overflow-hidden flex items-stretch transition hover:-translate-y-0.5 ' + cardCls + '">' +
+              (isFeat && p.badge
+                ? '<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-zinc-950 text-yellow-400 text-[10px] font-extrabold">' + escapeHtml(p.badge) + '</span>'
+                : '') +
+              '<div class="w-20 sm:w-24 shrink-0 flex flex-col items-center justify-center px-2 py-5 text-center border-r-2 border-dashed ' + dividerCls + '">' +
+                '<div class="text-2xl sm:text-3xl font-black leading-none">' + escapeHtml(p.qty) + '</div>' +
+                '<div class="text-[10px] font-bold uppercase tracking-wide mt-1 ' + subTextCls + '">' + escapeHtml(p.unit) + '</div>' +
               '</div>' +
-              '<div class="flex items-center gap-2 sm:gap-3">' +
-                previewBadge +
-                renderThemeToggleBtn(false) +
-                '<button type="button" data-action="go-login"' +
-                  ' class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold shadow-md shadow-yellow-500/20 transition cursor-pointer">' +
-                  'Masuk Portal' +
+              '<div class="flex-1 p-4 sm:p-5 flex flex-col justify-between gap-2">' +
+                '<div>' +
+                  '<div class="font-mono text-xl sm:text-2xl font-extrabold tracking-tight">' + escapeHtml(formatRupiah(p.price)) + '</div>' +
+                  '<div class="text-[11px] mt-1 ' + subTextCls + '">' + escapeHtml(p.perUnit) + '</div>' +
+                  '<div class="text-[11px] font-extrabold mt-0.5 ' + (isFeat ? 'text-zinc-950' : 'text-amber-600 dark:text-yellow-400') + '">' +
+                    (p.saving > 0 ? ('Hemat ' + escapeHtml(formatRupiah(p.saving))) : escapeHtml(p.note || 'Akses selamanya')) +
+                  '</div>' +
+                '</div>' +
+                '<button type="button" data-action="select-package" data-id="' + escapeHtml(p.id) + '"' +
+                  ' class="self-start text-xs font-extrabold underline underline-offset-4 hover:opacity-75 transition cursor-pointer">' +
+                  'Pilih tiket ini' +
                 '</button>' +
               '</div>' +
-            '</header>' +
+              '<span class="pointer-events-none absolute -top-2.5 left-[70px] sm:left-[86px] w-5 h-5 rounded-full bg-zinc-100 dark:bg-zinc-950 border ' + notchBorderCls + '"></span>' +
+              '<span class="pointer-events-none absolute -bottom-2.5 left-[70px] sm:left-[86px] w-5 h-5 rounded-full bg-zinc-100 dark:bg-zinc-950 border ' + notchBorderCls + '"></span>' +
+            '</div>'
+          );
+        }).join('');
 
-            '<main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10 pointer-events-none">' +
-              '<div class="glass-card rounded-3xl p-6 sm:p-10 text-center max-w-3xl mx-auto pointer-events-auto animate-fade-up">' +
-                '<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/90 dark:bg-yellow-400/15 border border-amber-300 dark:border-yellow-400/35 text-amber-900 dark:text-yellow-300 text-xs font-extrabold mb-4">' +
-                  '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sistem Belajar Terpadu Satu Pintu' +
+        // 4. Dropdown opsi paket & tombol WA Admin
+        const packageOptionsHtml = visiblePackages.map(function (p) {
+          return '<option value="' + escapeHtml(p.id) + '" ' + (p.id === selectedPkg.id ? 'selected' : '') + '>' +
+            escapeHtml(p.qty + ' ' + p.unit + ' — ' + formatRupiah(p.price)) +
+          '</option>';
+        }).join('');
+
+        const orderWaButtonsHtml = LANDING_CONFIG.whatsappAdmins.map(function (adm) {
+          return (
+            '<button type="button" data-action="order-whatsapp" data-phone="' + escapeHtml(adm.phone) + '" data-paid="0"' +
+              ' class="w-full py-3 px-4 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-yellow-400 dark:hover:bg-yellow-300 text-yellow-400 dark:text-zinc-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md transition cursor-pointer">' +
+              '<i data-lucide="message-circle" class="w-4 h-4"></i>' +
+              '<span>' + escapeHtml(adm.label + ' ' + adm.display) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        const consultScheduleHtml = LANDING_CONFIG.consultSchedules.map(function (sc) {
+          return (
+            '<div class="rounded-2xl bg-yellow-400 text-zinc-950 p-4 text-center shadow-lg shadow-yellow-500/15">' +
+              '<div class="text-lg sm:text-xl font-black">' + escapeHtml(sc.day) + '</div>' +
+              '<div class="text-xs font-bold mt-0.5">' + escapeHtml(sc.time) + '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const consultGridColsCls = LANDING_CONFIG.consultSchedules.length === 1 ? 'grid-cols-1' : 'grid-cols-2';
+        const consultGreeting = String(LANDING_CONFIG.waConsultGreeting || 'Halo Admin BRIJ Academy, saya ingin ikut jadwal konsultasi / tanya seputar persiapan SKD.').trim();
+        const consultWaBtnsHtml = LANDING_CONFIG.whatsappAdmins.map(function (adm) {
+          const consultUrl = buildWaUrl(adm.phone, consultGreeting);
+          return (
+            '<a href="' + escapeHtml(consultUrl) + '" target="_blank" rel="noopener noreferrer"' +
+              ' class="w-full py-3 px-4 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-extrabold flex items-center justify-center gap-2 transition">' +
+              '<i data-lucide="message-circle" class="w-4 h-4"></i>' +
+              '<span>WhatsApp ' + escapeHtml(adm.display) + '</span>' +
+            '</a>'
+          );
+        }).join('');
+
+        const instagramSvg =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true">' +
+            '<rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>' +
+            '<path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>' +
+            '<line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>' +
+          '</svg>';
+
+        const faqsHtml = LANDING_CONFIG.faqs.map(function (f) {
+          return (
+            '<div class="py-4 border-b border-zinc-200 dark:border-zinc-800 space-y-1.5">' +
+              '<h3 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">' + escapeHtml(f.q) + '</h3>' +
+              '<p class="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed">' + escapeHtml(f.a) + '</p>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div class="relative flex-1 overflow-y-auto brij-scroll">' +
+
+            '<!-- 1. HERO SECTION + NAVBAR -->' +
+            '<section class="relative brij-hero-rays overflow-hidden border-b border-zinc-200 dark:border-zinc-800/80">' +
+              '<canvas id="brij-particles-canvas"></canvas>' +
+
+              '<header class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-2 sm:gap-3 border-b border-zinc-300/60 dark:border-zinc-800/80">' +
+                '<div class="flex items-center gap-2 sm:gap-2.5 min-w-0">' +
+                  '<div class="w-9 h-9 rounded-xl bg-yellow-400 text-zinc-950 font-black text-sm flex items-center justify-center shadow-lg shadow-yellow-500/20 shrink-0">BA</div>' +
+                  '<div class="leading-none whitespace-nowrap">' +
+                    '<div class="text-base sm:text-lg font-black tracking-tight text-zinc-950 dark:text-zinc-50">BRIJ <span class="text-amber-600 dark:text-yellow-400">Academy</span></div>' +
+                  '</div>' +
+                  previewBadge +
                 '</div>' +
-                '<h1 class="text-2xl sm:text-4xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight leading-tight">' +
-                  'Kuasai Materi <span class="text-amber-600 dark:text-yellow-400">TWK, TIU &amp; TKP</span> dan Taklukkan Ujian CBT' +
-                '</h1>' +
-                '<p class="text-xs sm:text-base text-zinc-600 dark:text-zinc-400 mt-3.5 max-w-2xl mx-auto leading-relaxed">' +
-                  'Tonton video pembahasan terarah, pelajari modul PDF ringkas, lalu uji kemampuan langsung di sistem CBT dalam satu alur belajar yang terstruktur.' +
-                '</p>' +
-                '<div class="mt-6 flex flex-wrap items-center justify-center gap-3">' +
-                  '<button type="button" data-action="go-login"' +
-                    ' class="px-6 py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-xl shadow-yellow-500/25 transition cursor-pointer">' +
-                    '<span>Mulai Belajar Sekarang</span>' +
-                    '<i data-lucide="arrow-right" class="w-4 h-4"></i>' +
-                  '</button>' +
+
+                '<nav class="flex items-center gap-2 sm:gap-4 shrink-0">' +
+                  '<button type="button" data-action="scroll-section" data-target="harga" class="hidden md:inline-flex text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-yellow-400 whitespace-nowrap cursor-pointer">Harga</button>' +
+                  '<button type="button" data-action="scroll-section" data-target="tips" class="hidden md:inline-flex text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-yellow-400 whitespace-nowrap cursor-pointer">Tips</button>' +
+                  '<button type="button" data-action="scroll-section" data-target="telepon" class="hidden md:inline-flex text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-yellow-400 whitespace-nowrap cursor-pointer">Konsultasi</button>' +
+                  '<button type="button" data-action="scroll-section" data-target="tanya-jawab" class="hidden md:inline-flex text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-yellow-400 whitespace-nowrap cursor-pointer">Tanya jawab</button>' +
+                  renderThemeToggleBtn(true) +
+                  '<button type="button" data-action="go-login" class="px-4 py-2 rounded-full border border-zinc-900 dark:border-zinc-200 text-zinc-950 dark:text-zinc-50 hover:bg-yellow-400 hover:border-yellow-400 hover:text-zinc-950 text-xs font-extrabold whitespace-nowrap transition cursor-pointer">Masuk</button>' +
+                '</nav>' +
+              '</header>' +
+
+              '<div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12 lg:pb-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">' +
+                '<div class="lg:col-span-6 lg:pb-14 animate-fade-up">' +
+                  '<div class="text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-zinc-100">' + escapeHtml(LANDING_CONFIG.heroHookTop) + '</div>' +
+                  '<div class="text-6xl sm:text-8xl font-black tracking-tighter text-amber-600 dark:text-yellow-400 leading-none my-1">' + escapeHtml(LANDING_CONFIG.heroHookBig) + '</div>' +
+                  '<h1 class="text-2xl sm:text-4xl font-black tracking-tight text-zinc-950 dark:text-zinc-50 leading-tight mt-2">' + escapeHtml(LANDING_CONFIG.heroHookSub) + '</h1>' +
+                  '<p class="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 mt-3.5 max-w-lg leading-relaxed">' + escapeHtml(LANDING_CONFIG.heroDescription) + '</p>' +
+
+                  '<div class="mt-6 flex flex-wrap items-center gap-3">' +
+                    '<button type="button" data-action="hero-cta"' +
+                      ' class="px-6 py-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 shadow-xl shadow-yellow-500/25 flex items-center gap-5 text-left transition cursor-pointer">' +
+                      '<div>' +
+                        '<div class="text-base sm:text-lg font-black leading-tight">' + escapeHtml(LANDING_CONFIG.heroCtaTitle || 'Coba simulasi gratis') + '</div>' +
+                        '<div class="text-[11px] font-bold opacity-85 mt-0.5">' + escapeHtml(LANDING_CONFIG.heroCtaSubtitle || 'Lihat alur belajar, modul & CBT siap pakai') + '</div>' +
+                      '</div>' +
+                      '<i data-lucide="arrow-right" class="w-5 h-5 shrink-0"></i>' +
+                    '</button>' +
+                  '</div>' +
+                  quickDemoStrip +
                 '</div>' +
-                quickDemoStrip +
+
+                '<div class="lg:col-span-6 flex flex-col items-center lg:items-end gap-6">' +
+                  '<div class="w-full max-w-sm rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950 shadow-2xl">' +
+                    '<div class="px-4 py-3 flex items-center justify-between gap-3 bg-zinc-950 border-b border-zinc-800">' +
+                      '<div class="font-mono text-3xl font-black text-yellow-400 leading-none">' + escapeHtml(LANDING_CONFIG.heroMatrixCount || '100') + '</div>' +
+                      '<div class="flex-1 text-left">' +
+                        '<div class="text-sm font-black text-zinc-50 leading-tight">' + escapeHtml(LANDING_CONFIG.heroMatrixTitle || 'tryout SKD & LMS') + '</div>' +
+                        '<div class="text-[10px] text-zinc-400">' + escapeHtml(LANDING_CONFIG.heroMatrixSubtitle || 'Video, PDF & soal lengkap pembahasan') + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="grid ' + heroMatrixColsCls + ' gap-px bg-zinc-950">' + heroMatrixCells + '</div>' +
+                  '</div>' +
+
+                  '<div class="w-64 h-64 sm:w-80 sm:h-80 rounded-t-full overflow-hidden border-4 border-b-0 border-yellow-400/90 shadow-2xl">' +
+                    heroVisualInner +
+                  '</div>' +
+                '</div>' +
               '</div>' +
+            '</section>' +
 
-              '<div class="grid grid-cols-1 md:grid-cols-3 gap-5 pointer-events-auto">' +
-                '<div class="glass-card rounded-2xl p-6 space-y-2.5">' +
-                  '<div class="flex items-center justify-between">' +
-                    getSubtestBadgeHtml('TWK') +
-                    '<i data-lucide="landmark" class="w-5 h-5 text-amber-600 dark:text-yellow-400"></i>' +
-                  '</div>' +
-                  '<h2 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">Tes Wawasan Kebangsaan</h2>' +
-                  '<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">Pendalaman materi Pilar Negara, UUD 1945, Nasionalisme, Integritas, dan Bela Negara berbasis studi kasus HOTS.</p>' +
+            '<!-- PITA DISCLAIMER BAWAH HERO -->' +
+            '<div class="bg-zinc-950 text-zinc-100 py-3 px-4 text-center border-b border-zinc-800 select-text">' +
+              '<div class="text-xs font-extrabold">' + escapeHtml(LANDING_CONFIG.founderName) + '</div>' +
+              '<div class="text-[11px] text-zinc-400">' + escapeHtml(LANDING_CONFIG.founderRole) + '</div>' +
+              '<div class="text-[10px] text-zinc-500 mt-0.5">' + escapeHtml(LANDING_CONFIG.disclaimerShort) + '</div>' +
+            '</div>' +
+
+            '<!-- 2. VALUE PROP 1: KONSISTEN MENGALAHKAN PINTAR -->' +
+            '<section class="bg-zinc-50 dark:bg-zinc-900 py-14 sm:py-20 px-4 sm:px-6 border-b border-zinc-200 dark:border-zinc-800">' +
+              '<div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">' +
+                '<div class="md:col-span-5 space-y-3">' +
+                  '<h2 class="text-3xl sm:text-4xl font-black tracking-tight text-zinc-950 dark:text-zinc-50 leading-tight">Konsisten mengalahkan pintar</h2>' +
+                  '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">Yang pintar akan kalah dengan yang rajin. Yang rajin akan kalah dengan yang konsisten. Maka jadilah yang konsisten untuk bisa memenangkan itu semua.</p>' +
                 '</div>' +
-
-                '<div class="glass-card rounded-2xl p-6 space-y-2.5">' +
-                  '<div class="flex items-center justify-between">' +
-                    getSubtestBadgeHtml('TIU') +
-                    '<i data-lucide="brain-circuit" class="w-5 h-5 text-amber-600 dark:text-yellow-400"></i>' +
+                '<div class="md:col-span-7 flex items-end justify-center md:justify-end gap-0 pt-6">' +
+                  '<div class="w-24 sm:w-28 h-20 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-extrabold text-xs sm:text-sm p-3 flex items-start rounded-tl-lg">Pintar</div>' +
+                  '<div class="w-24 sm:w-28 h-32 bg-amber-300/80 dark:bg-amber-500/35 text-zinc-950 dark:text-amber-100 font-extrabold text-xs sm:text-sm p-3 flex items-start rounded-tl-lg">Rajin</div>' +
+                  '<div class="relative w-28 sm:w-36 h-48 bg-yellow-400 text-zinc-950 font-black text-xs sm:text-sm p-3 flex items-start rounded-t-lg shadow-xl shadow-yellow-500/20">' +
+                    '<span>Konsisten</span>' +
+                    '<div class="absolute -top-10 left-1/2 -translate-x-1/2 text-amber-600 dark:text-yellow-400"><i data-lucide="flag" class="w-8 h-8"></i></div>' +
                   '</div>' +
-                  '<h2 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">Tes Intelegensia Umum</h2>' +
-                  '<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">Trik cepat berhitung numerik, penalaran silogisme, logika analitis, serta deret dan pola figural terstruktur.</p>' +
-                '</div>' +
-
-                '<div class="glass-card rounded-2xl p-6 space-y-2.5">' +
-                  '<div class="flex items-center justify-between">' +
-                    getSubtestBadgeHtml('TKP') +
-                    '<i data-lucide="award" class="w-5 h-5 text-amber-600 dark:text-yellow-400"></i>' +
-                  '</div>' +
-                  '<h2 class="text-base font-extrabold text-zinc-950 dark:text-zinc-50">Tes Karakteristik Pribadi</h2>' +
-                  '<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">Strategi pemetaan poin tertinggi (skor 5) pada aspek Pelayanan Publik, Jejaring Kerja, Profesionalisme, dan Anti Radikalisme.</p>' +
                 '</div>' +
               '</div>' +
-            '</main>' +
+            '</section>' +
+
+            '<!-- 3. VALUE PROP 2: UKUR DIRIMU TIAP HARI -->' +
+            '<section class="bg-zinc-950 text-zinc-50 py-14 sm:py-20 px-4 sm:px-6 border-b border-zinc-800">' +
+              '<div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">' +
+                '<div class="md:col-span-5 space-y-3">' +
+                  '<h2 class="text-3xl sm:text-4xl font-black tracking-tight text-zinc-50 leading-tight">Ukur dirimu tiap hari</h2>' +
+                  '<p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Hari ini harus lebih baik dari kemarin, dan besok harus lebih baik dari hari ini. Latihan &amp; tryout CBT menunjukkan apakah kemampuanmu benar-benar naik.</p>' +
+                '</div>' +
+                '<div class="md:col-span-7">' +
+                  '<div class="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 sm:p-6">' +
+                    '<svg viewBox="0 0 420 190" class="w-full h-auto" role="img" aria-label="Ilustrasi perkembangan skor dari 248 ke 352">' +
+                      '<defs>' +
+                        '<linearGradient id="brijScoreGrad" x1="0" y1="0" x2="0" y2="1">' +
+                          '<stop offset="0%" stop-color="#FACC15" stop-opacity="0.45" />' +
+                          '<stop offset="100%" stop-color="#FACC15" stop-opacity="0.03" />' +
+                        '</linearGradient>' +
+                      '</defs>' +
+                      '<line x1="20" y1="100" x2="400" y2="100" stroke="#71717A" stroke-width="1.5" stroke-dasharray="6 6" />' +
+                      '<text x="20" y="92" fill="#E4E4E7" font-size="11" font-weight="700">Batas 311</text>' +
+                      '<path d="M25,148 L120,132 L210,120 L300,88 L385,48 L385,172 L25,172 Z" fill="url(#brijScoreGrad)" />' +
+                      '<polyline points="25,148 120,132 210,120 300,88 385,48" fill="none" stroke="#FACC15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />' +
+                      '<text x="22" y="138" fill="#FAFAFA" font-size="13" font-weight="800">248</text>' +
+                      '<circle cx="385" cy="48" r="8" fill="#FACC15" />' +
+                      '<text x="342" y="30" fill="#FACC15" font-size="26" font-weight="900">352</text>' +
+                    '</svg>' +
+                    '<div class="text-[11px] text-zinc-400 mt-1">Contoh perkembangan skor dari tryout ke-1 sampai ke-5</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<!-- 4. BLOK EMOSIONAL KUNING EMAS (#FACC15) -->' +
+            '<section class="bg-yellow-400 text-zinc-950 py-14 sm:py-20 px-4 sm:px-6">' +
+              '<div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">' +
+                '<div class="md:col-span-6 flex flex-col items-start gap-1 text-4xl sm:text-6xl font-black tracking-tight leading-none">' +
+                  '<span class="brij-strike-line">Malas</span>' +
+                  '<span class="brij-strike-line">Ragu</span>' +
+                  '<span class="brij-strike-line">Tidak tahu</span>' +
+                '</div>' +
+                '<div class="md:col-span-6 space-y-2.5">' +
+                  '<h2 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight">Lawan terberatmu adalah dirimu sendiri</h2>' +
+                  '<p class="text-xs sm:text-sm font-medium text-zinc-900/85 leading-relaxed">Seberapa pun banyak sainganmu, menangkan dulu yang tiga ini. Setelah itu, jadilah yang terbaik.</p>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<!-- 5. SATU SIMULASI PENUH / 3 LANGKAH BELAJAR -->' +
+            '<section id="simulasi-gratis" class="scroll-mt-4 bg-white dark:bg-zinc-900 py-14 sm:py-20 px-4 sm:px-6 border-b border-zinc-200 dark:border-zinc-800">' +
+              '<div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">' +
+                '<div class="md:col-span-5 space-y-4">' +
+                  '<h2 class="text-3xl sm:text-4xl font-black tracking-tight text-zinc-950 dark:text-zinc-50 leading-tight">Satu tryout penuh, gratis</h2>' +
+                  '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">Rasakan alur belajar BRIJ Academy sebelum hari tesnya: simak video terarah, baca PDF ringkas, lalu uji skor lewat CBT.</p>' +
+                  '<div class="flex flex-wrap gap-2.5">' +
+                    '<button type="button" data-action="scroll-section" data-target="beli-paket" class="px-5 py-3 rounded-full bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold shadow-lg shadow-yellow-500/20 cursor-pointer">Pesan Paket Sekarang</button>' +
+                    '<button type="button" data-action="go-login" class="px-5 py-3 rounded-full bg-zinc-950 dark:bg-zinc-800 hover:bg-zinc-800 text-yellow-400 text-xs font-extrabold cursor-pointer">Sudah Punya Akun</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="md:col-span-7">' +
+                  '<div class="rounded-3xl bg-zinc-950 text-zinc-50 border border-yellow-400/25 p-6 sm:p-7 divide-y divide-zinc-800 shadow-2xl">' +
+                    '<div class="pb-4 flex items-start gap-4">' +
+                      '<div class="font-mono text-2xl sm:text-3xl font-black text-yellow-400 leading-none">1</div>' +
+                      '<div><div class="text-sm font-extrabold">Pelajari modul &amp; video</div><div class="text-xs text-zinc-400 mt-0.5">Materi TWK, TIU, dan TKP bebas distraksi sesuai pertemuan.</div></div>' +
+                    '</div>' +
+                    '<div class="py-4 flex items-start gap-4">' +
+                      '<div class="font-mono text-2xl sm:text-3xl font-black text-yellow-400 leading-none">2</div>' +
+                      '<div><div class="text-sm font-extrabold">Kerjakan 110 soal CBT</div><div class="text-xs text-zinc-400 mt-0.5">Waktunya 100 menit seperti ujian aslinya, langsung keluar skor TWK, TIU, dan TKP.</div></div>' +
+                    '</div>' +
+                    '<div class="pt-4 flex items-start gap-4">' +
+                      '<div class="font-mono text-2xl sm:text-3xl font-black text-yellow-400 leading-none">3</div>' +
+                      '<div><div class="text-sm font-extrabold">Evaluasi progres &amp; penjelasan</div><div class="text-xs text-zinc-400 mt-0.5">Tandai modul selesai dan pelajari langkah penyelesaiannya.</div></div>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<!-- 6. HARGA / AMBIL TIKETMU (#harga) -->' +
+            '<section id="harga" class="scroll-mt-4 select-text bg-zinc-100 dark:bg-zinc-950 py-14 sm:py-20 px-4 sm:px-6 border-b border-zinc-200 dark:border-zinc-800">' +
+              '<div class="max-w-5xl mx-auto space-y-8">' +
+                '<div class="max-w-2xl space-y-2">' +
+                  '<h2 class="text-3xl sm:text-4xl font-black tracking-tight text-zinc-950 dark:text-zinc-50">Ambil tiketmu</h2>' +
+                  '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">Pilih paket yang ingin kamu buka. Bayar sekali lewat <strong class="text-amber-700 dark:text-yellow-400">QRIS manual via WhatsApp</strong>, admin akan mengirimkan ID peserta &amp; password setelah pembayaran terverifikasi.</p>' +
+                '</div>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">' + ticketCardsHtml + '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<!-- 7. TIPS SINGKAT SKD (#tips) -->' +
+            '<section id="tips" class="scroll-mt-4 bg-white dark:bg-zinc-900 py-14 sm:py-20 px-4 sm:px-6 border-b border-zinc-200 dark:border-zinc-800">' +
+              '<div class="max-w-5xl mx-auto space-y-8">' +
+                '<h2 class="text-3xl sm:text-4xl font-black tracking-tight text-zinc-950 dark:text-zinc-50">Tips singkat SKD</h2>' +
+                '<div class="grid grid-cols-1 md:grid-cols-3 gap-6">' +
+                  '<div class="pt-4 border-t-2 border-zinc-950 dark:border-yellow-400 space-y-2">' +
+                    '<div class="flex items-center justify-between">' +
+                      '<span class="text-xl font-black text-amber-600 dark:text-yellow-400">TWK</span>' +
+                      getSubtestBadgeHtml('TWK') +
+                    '</div>' +
+                    '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">' + escapeHtml((LANDING_CONFIG.tips && LANDING_CONFIG.tips.twk) || 'Jangan hanya menghafal sila dan pasal. Latih penerapannya pada kasus sehari-hari dan soal penalaran HOTS.') + '</p>' +
+                  '</div>' +
+                  '<div class="pt-4 border-t-2 border-zinc-950 dark:border-yellow-400 space-y-2">' +
+                    '<div class="flex items-center justify-between">' +
+                      '<span class="text-xl font-black text-amber-600 dark:text-yellow-400">TIU</span>' +
+                      getSubtestBadgeHtml('TIU') +
+                    '</div>' +
+                    '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">' + escapeHtml((LANDING_CONFIG.tips && LANDING_CONFIG.tips.tiu) || 'Kerjakan yang mudah dahulu. Soal hitungan atau analitis yang macet ditandai, lalu kembali di akhir.') + '</p>' +
+                  '</div>' +
+                  '<div class="pt-4 border-t-2 border-zinc-950 dark:border-yellow-400 space-y-2">' +
+                    '<div class="flex items-center justify-between">' +
+                      '<span class="text-xl font-black text-amber-600 dark:text-yellow-400">TKP</span>' +
+                      getSubtestBadgeHtml('TKP') +
+                    '</div>' +
+                    '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">' + escapeHtml((LANDING_CONFIG.tips && LANDING_CONFIG.tips.tkp) || 'Pilih tindakan yang menyelesaikan masalah dan sesuai aturan. Jawab semua soal karena tiap pilihan bernilai.') + '</p>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<!-- 8. KONSULTASI / TELEPON SAYA (#telepon) -->' +
+            '<section id="telepon" class="scroll-mt-4 select-text bg-zinc-950 text-zinc-50 py-14 sm:py-20 px-4 sm:px-6 border-b border-zinc-800">' +
+              '<div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">' +
+                '<div class="md:col-span-6 space-y-3">' +
+                  '<h2 class="text-3xl sm:text-4xl font-black tracking-tight leading-tight">' + escapeHtml(LANDING_CONFIG.consultTitle || 'Konsultasi langsung, tanya sepuasnya') + '</h2>' +
+                  '<p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">' + escapeHtml(LANDING_CONFIG.consultDescription || 'Kami bagikan strategi belajar dan pengalaman menghadapi SKD, dari membagi waktu sampai mengevaluasi skor CBT.') + '</p>' +
+                '</div>' +
+                '<div class="md:col-span-6 space-y-3">' +
+                  '<div class="grid ' + consultGridColsCls + ' gap-3">' + consultScheduleHtml + '</div>' +
+                  '<p class="text-[11px] text-zinc-400">' + escapeHtml(LANDING_CONFIG.consultNote) + '</p>' +
+                  '<div class="space-y-2 pt-1">' +
+                    consultWaBtnsHtml +
+                    '<a href="' + escapeHtml(LANDING_CONFIG.instagramUrl) + '" target="_blank" rel="noopener noreferrer"' +
+                      ' class="w-full py-3 px-4 rounded-full border border-zinc-700 hover:border-yellow-400 text-zinc-200 hover:text-yellow-400 text-xs font-extrabold flex items-center justify-center gap-2 transition">' +
+                      instagramSvg +
+                      '<span>Instagram ' + escapeHtml(LANDING_CONFIG.instagramHandle) + '</span>' +
+                    '</a>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<!-- 9. TANYA JAWAB (#tanya-jawab) & FORM BELI PAKET QRIS MANUAL (#beli-paket) -->' +
+            '<section id="tanya-jawab" class="scroll-mt-4 select-text bg-zinc-50 dark:bg-zinc-900 py-14 sm:py-20 px-4 sm:px-6">' +
+              '<div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">' +
+                '<div class="lg:col-span-6">' +
+                  '<h2 class="text-3xl sm:text-4xl font-black tracking-tight text-zinc-950 dark:text-zinc-50 pb-4 border-b-2 border-zinc-950 dark:border-yellow-400">Tanya jawab</h2>' +
+                  '<div>' + faqsHtml + '</div>' +
+                '</div>' +
+
+                '<div id="beli-paket" class="lg:col-span-6 scroll-mt-6">' +
+                  '<div id="brij-order-card" class="rounded-3xl bg-amber-50/90 dark:bg-zinc-950 border border-amber-300/80 dark:border-yellow-400/35 p-6 sm:p-7 shadow-xl space-y-4">' +
+                    '<div>' +
+                      '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-400 text-zinc-950 text-[10px] font-black uppercase tracking-wider mb-2">' +
+                        '<i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QRIS Manual via WhatsApp' +
+                      '</div>' +
+                      '<h2 class="text-2xl sm:text-3xl font-black text-zinc-950 dark:text-zinc-50">Beli paket</h2>' +
+                      '<p class="text-[11px] text-zinc-600 dark:text-zinc-400 mt-1">1. Pilih paket &rarr; 2. Bayar QRIS via WA &rarr; 3. Terima Username &amp; Password</p>' +
+                    '</div>' +
+
+                    '<div class="space-y-3">' +
+                      '<div>' +
+                        '<label for="brij-order-name" class="block text-xs font-extrabold text-zinc-800 dark:text-zinc-200 mb-1">Nama lengkap</label>' +
+                        '<input id="brij-order-name" data-input="order-name" type="text" value="' + escapeHtml(state.orderCustomerName) + '" placeholder="Contoh: Budi Santoso"' +
+                          ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+                      '</div>' +
+                      '<div>' +
+                        '<label for="brij-order-phone" class="block text-xs font-extrabold text-zinc-800 dark:text-zinc-200 mb-1">No. WhatsApp Anda <span class="font-normal text-zinc-500">(opsional)</span></label>' +
+                        '<input id="brij-order-phone" data-input="order-phone" type="tel" value="' + escapeHtml(state.orderCustomerPhone) + '" placeholder="Contoh: 0812xxxxxxxx"' +
+                          ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+                      '</div>' +
+                      '<div>' +
+                        '<label for="brij-order-package" class="block text-xs font-extrabold text-zinc-800 dark:text-zinc-200 mb-1">Paket</label>' +
+                        '<select id="brij-order-package" data-select="order-package"' +
+                          ' class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm font-semibold text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none">' +
+                          packageOptionsHtml +
+                        '</select>' +
+                      '</div>' +
+                    '</div>' +
+
+                    '<div class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-3.5 flex items-center justify-between gap-3">' +
+                      '<div class="min-w-0">' +
+                        '<div id="brij-order-summary-name" class="text-xs font-extrabold text-zinc-950 dark:text-zinc-50 truncate">' + escapeHtml(selectedPkg.name) + '</div>' +
+                        '<div id="brij-order-summary-saving" class="text-[11px] font-semibold text-amber-700 dark:text-yellow-400">' + escapeHtml(selectedPkg.saving > 0 ? ('Hemat ' + formatRupiah(selectedPkg.saving)) : selectedPkg.perUnit) + '</div>' +
+                      '</div>' +
+                      '<div class="text-right shrink-0">' +
+                        '<div class="text-[10px] font-bold uppercase text-zinc-500">Total QRIS</div>' +
+                        '<div id="brij-order-summary-price" class="font-mono text-base font-extrabold text-zinc-950 dark:text-yellow-400">' + escapeHtml(formatRupiah(selectedPkg.price)) + '</div>' +
+                      '</div>' +
+                    '</div>' +
+
+                    '<div class="space-y-2">' +
+                      '<div class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-300">' +
+                        (LANDING_CONFIG.whatsappAdmins.length > 1 ? 'Pesan lewat WhatsApp, pilih salah satu nomor:' : 'Pesan lewat WhatsApp Admin:') +
+                      '</div>' +
+                      orderWaButtonsHtml +
+                      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">' +
+                        '<button type="button" data-action="open-qris-modal" class="py-2.5 px-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 text-[11px] font-extrabold text-zinc-800 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 cursor-pointer">' +
+                          '<i data-lucide="qr-code" class="w-3.5 h-3.5 text-amber-600 dark:text-yellow-400"></i> Lihat Kode QRIS' +
+                        '</button>' +
+                        '<button type="button" data-action="copy-order-text" class="py-2.5 px-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 text-[11px] font-extrabold text-zinc-800 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 cursor-pointer">' +
+                          '<i data-lucide="copy" class="w-3.5 h-3.5 text-amber-600 dark:text-yellow-400"></i> Salin Format Order' +
+                        '</button>' +
+                      '</div>' +
+                    '</div>' +
+
+                    '<p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">Admin membalas dengan kode QRIS manual (atau verifikasi bukti transfer), lalu mengirim ID peserta dan password setelah pembayaran diterima. Sudah punya akun? <button type="button" data-action="go-login" class="font-extrabold text-amber-700 dark:text-yellow-400 underline cursor-pointer">Masuk</button>.</p>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<!-- 10. FOOTER -->' +
+            '<footer class="bg-zinc-950 text-zinc-100 border-t-2 border-yellow-400 py-8 px-4 sm:px-6 select-text">' +
+              '<div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+                '<div class="space-y-1">' +
+                  '<div class="text-lg font-black tracking-tight">BRIJ <span class="text-yellow-400">Academy</span></div>' +
+                  '<p class="text-[11px] text-zinc-400">' + escapeHtml(LANDING_CONFIG.disclaimerFull) + '</p>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center gap-4 text-[11px] font-bold text-zinc-400">' +
+                  '<button type="button" data-action="scroll-section" data-target="harga" class="hover:text-yellow-400 cursor-pointer">Harga</button>' +
+                  '<button type="button" data-action="scroll-section" data-target="tips" class="hover:text-yellow-400 cursor-pointer">Tips</button>' +
+                  '<button type="button" data-action="scroll-section" data-target="telepon" class="hover:text-yellow-400 cursor-pointer">Konsultasi</button>' +
+                  '<button type="button" data-action="go-login" class="hover:text-yellow-400 cursor-pointer">Masuk Portal</button>' +
+                '</div>' +
+              '</div>' +
+            '</footer>' +
           '</div>'
         );
       }
@@ -2360,6 +3119,796 @@
       // =====================================================================
       // HALAMAN ADMIN: RINGKASAN, KELOLA MATERI, PESERTA (IMPOR EXCEL) & PROGRES
       // =====================================================================
+      // =====================================================================
+      // HELPER & PANEL ADMIN: PENGATURAN WEB
+      // (No. WA, QRIS, Jenis Paket & Harga, Hero, Tips, Jadwal, FAQ, Cloud)
+      // =====================================================================
+      function sanitizeWebUrl(url) {
+        const s = String(url || '').trim();
+        if (!s) return '';
+        if (/^https?:\/\//i.test(s)) return s;
+        return '';
+      }
+
+      function sanitizeMediaUrl(url) {
+        const s = String(url || '').trim();
+        if (!s) return '';
+        if (/^https?:\/\//i.test(s)) return s;
+        if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s)) return s;
+        return '';
+      }
+
+      function normalizeWaPhone(raw) {
+        let digits = String(raw || '').replace(/[^0-9]/g, '');
+        if (!digits) return '';
+        if (digits.indexOf('0') === 0) digits = '62' + digits.slice(1);
+        else if (digits.indexOf('8') === 0) digits = '62' + digits;
+        return digits;
+      }
+
+      function formatWaDisplay(phone) {
+        const norm = normalizeWaPhone(phone);
+        if (!norm) return '';
+        const local = norm.indexOf('62') === 0 ? ('0' + norm.slice(2)) : norm;
+        if (local.length >= 10) {
+          return local.slice(0, 4) + '-' + local.slice(4, 8) + '-' + local.slice(8);
+        }
+        return local;
+      }
+
+      function isMissingTableError(err) {
+        if (!err) return false;
+        const code = String(err.code || '').toUpperCase();
+        const msg = String(err.message || '').toLowerCase();
+        return (
+          code === '42P01' ||
+          code === 'PGRST205' ||
+          msg.indexOf('does not exist') !== -1 ||
+          msg.indexOf('could not find the table') !== -1
+        );
+      }
+
+      function mergeLandingConfig(base, override) {
+        const out = cloneConfig(base);
+        if (!override || typeof override !== 'object') return out;
+        Object.keys(base).forEach(function (k) {
+          if (override[k] === undefined || override[k] === null) return;
+          if (Array.isArray(base[k])) {
+            if (Array.isArray(override[k])) out[k] = cloneConfig(override[k]);
+          } else if (typeof base[k] === 'object') {
+            if (typeof override[k] === 'object' && !Array.isArray(override[k])) {
+              out[k] = Object.assign({}, cloneConfig(base[k]), override[k]);
+            }
+          } else {
+            out[k] = override[k];
+          }
+        });
+
+        if (!Array.isArray(out.whatsappAdmins) || out.whatsappAdmins.length === 0) {
+          out.whatsappAdmins = cloneConfig(base.whatsappAdmins);
+        } else {
+          out.whatsappAdmins = out.whatsappAdmins
+            .map(function (adm) {
+              const phone = normalizeWaPhone(adm && adm.phone);
+              if (!phone) return null;
+              return {
+                label: String((adm && adm.label) || 'WhatsApp Admin').trim() || 'WhatsApp Admin',
+                phone: phone,
+                display: String((adm && adm.display) || '').trim() || formatWaDisplay(phone)
+              };
+            })
+            .filter(Boolean);
+          if (out.whatsappAdmins.length === 0) {
+            out.whatsappAdmins = cloneConfig(base.whatsappAdmins);
+          }
+        }
+
+        if (!Array.isArray(out.packages) || out.packages.length === 0) {
+          out.packages = cloneConfig(base.packages);
+        } else {
+          out.packages = out.packages.map(function (p, i) {
+            const qtyStr = String(p && p.qty !== undefined ? p.qty : '1').trim() || '1';
+            const unitStr = String((p && p.unit) || 'tryout').trim() || 'tryout';
+            const priceNum = Math.max(0, Number(p && p.price) || 0);
+            const savingNum = Math.max(0, Number(p && p.saving) || 0);
+            return {
+              id: String((p && p.id) || ('pkg-' + (i + 1))).trim() || ('pkg-' + (i + 1)),
+              qty: qtyStr,
+              unit: unitStr,
+              name: String((p && p.name) || (qtyStr + ' ' + unitStr)).trim(),
+              price: priceNum,
+              saving: savingNum,
+              note: String((p && p.note) || '').trim(),
+              perUnit: String((p && p.perUnit) || '').trim(),
+              featured: Boolean(p && p.featured),
+              badge: String((p && p.badge) || '').trim(),
+              active: !p || p.active !== false
+            };
+          });
+        }
+
+        if (!Array.isArray(out.consultSchedules)) {
+          out.consultSchedules = cloneConfig(base.consultSchedules);
+        }
+        if (!Array.isArray(out.faqs)) {
+          out.faqs = cloneConfig(base.faqs);
+        }
+        if (!out.tips || typeof out.tips !== 'object') {
+          out.tips = cloneConfig(base.tips);
+        }
+
+        out.qrisImageUrl = sanitizeMediaUrl(out.qrisImageUrl);
+        out.founderPhotoUrl = sanitizeMediaUrl(out.founderPhotoUrl);
+        out.freeTrialUrl = sanitizeWebUrl(out.freeTrialUrl);
+        out.instagramUrl = sanitizeWebUrl(out.instagramUrl) || 'https://instagram.com/';
+        return out;
+      }
+
+      function ensureSettingsDraft() {
+        if (!state.settingsDraft) {
+          state.settingsDraft = cloneConfig(LANDING_CONFIG);
+        }
+        if (!state.settingsDraft.tips || typeof state.settingsDraft.tips !== 'object') {
+          state.settingsDraft.tips = cloneConfig(DEFAULT_LANDING_CONFIG.tips);
+        }
+        return state.settingsDraft;
+      }
+
+      function applyLandingConfig(cfg, syncStatus, updatedAt) {
+        LANDING_CONFIG = mergeLandingConfig(DEFAULT_LANDING_CONFIG, cfg);
+        const visible = getVisiblePackages();
+        if (visible.length > 0) {
+          const exists = visible.some(function (p) { return p.id === state.selectedOrderPackageId; });
+          if (!exists) {
+            const defPkg = visible.find(function (p) { return p.id === LANDING_CONFIG.defaultPackageId; });
+            state.selectedOrderPackageId = (defPkg || visible[0]).id;
+          }
+        }
+        if (syncStatus) state.settingsSyncStatus = syncStatus;
+        if (updatedAt !== undefined) state.settingsUpdatedAt = updatedAt || '';
+      }
+
+      async function loadSiteSettings(showFeedback) {
+        try {
+          const cached = localStorage.getItem(SETTINGS_LOCAL_KEY);
+          if (cached) {
+            applyLandingConfig(JSON.parse(cached), 'local', state.settingsUpdatedAt || '');
+          } else {
+            applyLandingConfig(DEFAULT_LANDING_CONFIG, 'default', '');
+          }
+        } catch (e) {
+          applyLandingConfig(DEFAULT_LANDING_CONFIG, 'default', '');
+        }
+
+        if (IS_PREVIEW) {
+          if (showFeedback) showToast('Mode Preview aktif: memakai pengaturan lokal.', 'info');
+          return;
+        }
+
+        try {
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          const res = await sb
+            .from(SETTINGS_TABLE)
+            .select('config, updated_at')
+            .eq('id', SETTINGS_ROW_ID)
+            .maybeSingle();
+
+          if (res.error) {
+            if (isMissingTableError(res.error)) {
+              state.settingsSyncStatus = 'no_table';
+              if (showFeedback) showToast('Tabel site_settings belum dibuat di Supabase.', 'info');
+            } else {
+              state.settingsSyncStatus = 'error';
+              if (showFeedback) showToast('Gagal memuat dari Supabase: ' + res.error.message, 'error');
+            }
+            return;
+          }
+          if (res.data && res.data.config) {
+            applyLandingConfig(res.data.config, 'supabase', res.data.updated_at || '');
+            state.settingsDraft = cloneConfig(LANDING_CONFIG);
+            state.settingsDirty = false;
+            try {
+              localStorage.setItem(SETTINGS_LOCAL_KEY, JSON.stringify(LANDING_CONFIG));
+            } catch (e) {}
+            if (showFeedback) showToast('Pengaturan terbaru berhasil dimuat dari Supabase.', 'success');
+          } else if (showFeedback) {
+            showToast('Belum ada data tersimpan di tabel site_settings.', 'info');
+          }
+        } catch (e) {
+          if (showFeedback) showToast('Gagal menghubungi Supabase.', 'error');
+        }
+      }
+
+      async function saveSiteSettings() {
+        const draft = mergeLandingConfig(DEFAULT_LANDING_CONFIG, ensureSettingsDraft());
+        if (!draft.whatsappAdmins.length) {
+          showToast('Minimal harus ada 1 nomor WhatsApp Admin.', 'error');
+          return;
+        }
+        const activeCount = draft.packages.filter(function (p) { return p.active !== false; }).length;
+        if (activeCount === 0) {
+          showToast('Minimal 1 paket harus berstatus Tampil/Aktif.', 'error');
+          return;
+        }
+
+        // Pastikan defaultPackageId valid di antara paket aktif
+        const defValid = draft.packages.some(function (p) { return p.id === draft.defaultPackageId && p.active !== false; });
+        if (!defValid) {
+          const firstActive = draft.packages.find(function (p) { return p.active !== false; }) || draft.packages[0];
+          draft.defaultPackageId = firstActive.id;
+        }
+
+        state.settingsSaving = true;
+        render();
+
+        const nowIso = new Date().toISOString();
+        applyLandingConfig(draft, state.settingsSyncStatus, nowIso);
+        state.settingsDraft = cloneConfig(LANDING_CONFIG);
+        state.settingsDirty = false;
+
+        let localSaved = true;
+        try {
+          localStorage.setItem(SETTINGS_LOCAL_KEY, JSON.stringify(LANDING_CONFIG));
+        } catch (e) {
+          localSaved = false;
+        }
+
+        if (IS_PREVIEW) {
+          state.settingsSyncStatus = 'local';
+          state.settingsSaving = false;
+          showToast(localSaved ? 'Pengaturan tersimpan (Mode Preview / Lokal).' : 'Perubahan diterapkan sementara (penyimpanan lokal penuh).', localSaved ? 'success' : 'info');
+          render();
+          return;
+        }
+
+        try {
+          const sb = await getSupabaseClient();
+          if (!sb) throw new Error('Koneksi Supabase belum tersedia.');
+          const res = await sb
+            .from(SETTINGS_TABLE)
+            .upsert(
+              { id: SETTINGS_ROW_ID, config: LANDING_CONFIG, updated_at: nowIso },
+              { onConflict: 'id' }
+            );
+          if (res.error) {
+            if (isMissingTableError(res.error)) {
+              state.settingsSyncStatus = 'no_table';
+              showToast('Tersimpan lokal. Buat tabel site_settings di Supabase agar perubahan tayang ke semua pengunjung.', 'info');
+            } else {
+              state.settingsSyncStatus = 'error';
+              showToast('Tersimpan lokal, tapi gagal sinkron Supabase: ' + res.error.message, 'error');
+            }
+          } else {
+            state.settingsSyncStatus = 'supabase';
+            showToast('Pengaturan tersimpan & langsung tayang ke semua pengunjung!', 'success');
+          }
+        } catch (err) {
+          state.settingsSyncStatus = 'error';
+          showToast('Tersimpan lokal. Gagal sinkron cloud: ' + (err && err.message ? err.message : 'Jaringan'), 'error');
+        }
+
+        state.settingsSaving = false;
+        render();
+      }
+
+      function updateSettingsDirtyBadge() {
+        const el = document.getElementById('brij-settings-dirty');
+        if (el) el.classList.toggle('hidden', !state.settingsDirty);
+      }
+
+      function moveArrayItem(arr, index, dir) {
+        const target = index + dir;
+        if (!Array.isArray(arr) || target < 0 || target >= arr.length) return false;
+        const tmp = arr[index];
+        arr[index] = arr[target];
+        arr[target] = tmp;
+        return true;
+      }
+
+      function compressImageToDataUrl(file, maxW, quality, callback) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            callback(canvas.toDataURL('image/jpeg', quality || 0.86));
+          };
+          img.onerror = function () {
+            showToast('File gambar tidak valid atau rusak.', 'error');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function downloadSettingsJson() {
+        const draft = mergeLandingConfig(DEFAULT_LANDING_CONFIG, ensureSettingsDraft());
+        const blob = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'brij-landing-config.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Cadangan JSON berhasil diunduh.', 'success');
+      }
+
+      function handleSettingsJsonImport(file) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || ''));
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              throw new Error('Format JSON tidak sesuai.');
+            }
+            state.settingsDraft = mergeLandingConfig(DEFAULT_LANDING_CONFIG, parsed);
+            state.settingsDirty = true;
+            showToast('JSON berhasil dimuat ke draf. Klik "Simpan & Terapkan" untuk menayangkan.', 'success');
+            render();
+          } catch (err) {
+            showToast('Gagal membaca file JSON: ' + (err && err.message ? err.message : 'Tidak valid'), 'error');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      function formatSettingsTimestamp(isoStr) {
+        if (!isoStr) return '';
+        try {
+          const d = new Date(isoStr);
+          if (isNaN(d.getTime())) return '';
+          return d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function showWaAdminModal(idxStr) {
+        const draft = ensureSettingsDraft();
+        const isEdit = idxStr !== null && idxStr !== undefined && idxStr !== '';
+        const idx = isEdit ? Number(idxStr) : -1;
+        const item = isEdit ? draft.whatsappAdmins[idx] : null;
+        openModal(
+          item ? 'Edit Nomor WhatsApp Admin' : 'Tambah Nomor WhatsApp Admin',
+          '<form data-form="wa-admin" class="space-y-4">' +
+            '<input type="hidden" name="index" value="' + (isEdit ? idx : '') + '" />' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Label Tombol</label>' +
+              '<input type="text" name="label" required value="' + escapeHtml(item ? item.label : 'WhatsApp Admin') + '" placeholder="Contoh: WhatsApp Admin 1" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Nomor WhatsApp</label>' +
+              '<input type="tel" name="phone" required value="' + escapeHtml(item ? item.phone : '') + '" placeholder="085256270243 atau 6285256270243" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '<p class="text-[11px] text-zinc-500 mt-1">Format 08... otomatis diubah menjadi 628... untuk tautan WhatsApp.</p>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Tampilan Nomor (Opsional)</label>' +
+              '<input type="text" name="display" value="' + escapeHtml(item ? item.display : '') + '" placeholder="Kosongkan agar otomatis 0852-5627-0243" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+            '</div>' +
+            '<div class="flex justify-end gap-2 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button>' +
+              '<button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Terapkan</button>' +
+            '</div>' +
+          '</form>'
+        );
+      }
+
+      function showPackageModal(idxStr) {
+        const draft = ensureSettingsDraft();
+        const isEdit = idxStr !== null && idxStr !== undefined && idxStr !== '';
+        const idx = isEdit ? Number(idxStr) : -1;
+        const item = isEdit ? draft.packages[idx] : null;
+        openModal(
+          item ? 'Edit Paket & Harga' : 'Tambah Paket Baru',
+          '<form data-form="package" class="space-y-3.5">' +
+            '<input type="hidden" name="index" value="' + (isEdit ? idx : '') + '" />' +
+            '<input type="hidden" name="id" value="' + escapeHtml(item ? item.id : ('pkg-' + Date.now())) + '" />' +
+            '<div class="grid grid-cols-2 gap-3">' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Jumlah / Angka</label>' +
+                '<input type="text" name="qty" required value="' + escapeHtml(item ? item.qty : '1') + '" placeholder="Mis: 10 atau VIP" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Satuan / Jenis</label>' +
+                '<input type="text" name="unit" required value="' + escapeHtml(item ? item.unit : 'tryout') + '" placeholder="tryout / bulan / paket" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Nama Paket Lengkap</label>' +
+              '<input type="text" name="name" required value="' + escapeHtml(item ? item.name : '') + '" placeholder="Contoh: 10 Tryout + Akses Portal" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-3">' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Harga (Rp)</label>' +
+                '<input type="number" name="price" min="0" required value="' + escapeHtml(item ? item.price : '0') + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Nominal Hemat (Rp)</label>' +
+                '<input type="number" name="saving" min="0" value="' + escapeHtml(item ? item.saving : '0') + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-3">' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Catatan Singkat Hero</label>' +
+                '<input type="text" name="note" value="' + escapeHtml(item ? item.note : '') + '" placeholder="Mis: Hemat Rp31.000 / Coba dulu" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Keterangan / Harga per Unit</label>' +
+                '<input type="text" name="perUnit" value="' + escapeHtml(item ? item.perUnit : '') + '" placeholder="Kosongkan untuk hitung otomatis" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1">Badge Unggulan (jika dicentang)</label>' +
+              '<input type="text" name="badge" value="' + escapeHtml(item ? (item.badge || '') : '') + '" placeholder="Contoh: Paling hemat / Terlaris" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-5 pt-1">' +
+              '<label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-700 dark:text-zinc-300"><input type="checkbox" name="featured" ' + (item && item.featured ? 'checked' : '') + ' class="w-4 h-4 accent-yellow-400" /> Tandai Paket Unggulan</label>' +
+              '<label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-700 dark:text-zinc-300"><input type="checkbox" name="active" ' + (!item || item.active !== false ? 'checked' : '') + ' class="w-4 h-4 accent-yellow-400" /> Tampilkan di Landing Page</label>' +
+            '</div>' +
+            '<div class="flex justify-end gap-2 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button>' +
+              '<button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Terapkan</button>' +
+            '</div>' +
+          '</form>',
+          'max-w-lg'
+        );
+      }
+
+      function showConsultModal(idxStr) {
+        const draft = ensureSettingsDraft();
+        const isEdit = idxStr !== null && idxStr !== undefined && idxStr !== '';
+        const idx = isEdit ? Number(idxStr) : -1;
+        const item = isEdit ? draft.consultSchedules[idx] : null;
+        openModal(
+          item ? 'Edit Jadwal Konsultasi' : 'Tambah Jadwal Konsultasi',
+          '<form data-form="consult" class="space-y-4">' +
+            '<input type="hidden" name="index" value="' + (isEdit ? idx : '') + '" />' +
+            '<div><label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Hari</label><input type="text" name="day" required value="' + escapeHtml(item ? item.day : '') + '" placeholder="Contoh: Kamis" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" /></div>' +
+            '<div><label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Jam</label><input type="text" name="time" required value="' + escapeHtml(item ? item.time : '') + '" placeholder="Contoh: 20.00 WITA" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" /></div>' +
+            '<div class="flex justify-end gap-2 pt-2"><button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button><button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Terapkan</button></div>' +
+          '</form>'
+        );
+      }
+
+      function showFaqModal(idxStr) {
+        const draft = ensureSettingsDraft();
+        const isEdit = idxStr !== null && idxStr !== undefined && idxStr !== '';
+        const idx = isEdit ? Number(idxStr) : -1;
+        const item = isEdit ? draft.faqs[idx] : null;
+        openModal(
+          item ? 'Edit Tanya Jawab (FAQ)' : 'Tambah FAQ Baru',
+          '<form data-form="faq" class="space-y-4">' +
+            '<input type="hidden" name="index" value="' + (isEdit ? idx : '') + '" />' +
+            '<div><label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Pertanyaan</label><input type="text" name="q" required value="' + escapeHtml(item ? item.q : '') + '" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" /></div>' +
+            '<div><label class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase mb-1.5">Jawaban</label><textarea name="a" rows="4" required class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none">' + escapeHtml(item ? item.a : '') + '</textarea></div>' +
+            '<div class="flex justify-end gap-2 pt-2"><button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button><button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Terapkan</button></div>' +
+          '</form>',
+          'max-w-lg'
+        );
+      }
+
+      function renderSettingsField(label, key, value, placeholder, isTextarea, rows) {
+        const cls = 'w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none';
+        return (
+          '<div>' +
+            '<label class="block text-[11px] font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-1.5">' + escapeHtml(label) + '</label>' +
+            (isTextarea
+              ? '<textarea data-input="settings-field" data-key="' + escapeHtml(key) + '" rows="' + (rows || 2) + '" placeholder="' + escapeHtml(placeholder || '') + '" class="' + cls + '">' + escapeHtml(value || '') + '</textarea>'
+              : '<input type="text" data-input="settings-field" data-key="' + escapeHtml(key) + '" value="' + escapeHtml(value || '') + '" placeholder="' + escapeHtml(placeholder || '') + '" class="' + cls + '" />') +
+          '</div>'
+        );
+      }
+
+      function renderAdminSettings() {
+        const d = ensureSettingsDraft();
+        const tabs = [
+          { id: 'wa-qris', label: 'WhatsApp & QRIS', icon: 'message-circle' },
+          { id: 'packages', label: 'Paket & Harga', icon: 'ticket' },
+          { id: 'hero', label: 'Hero & Tips', icon: 'sparkles' },
+          { id: 'schedule-faq', label: 'Jadwal & FAQ', icon: 'help-circle' },
+          { id: 'backup', label: 'Cloud & Cadangan', icon: 'database' }
+        ];
+
+        const statusBadge = state.settingsSyncStatus === 'supabase'
+          ? '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold inline-flex items-center gap-1"><i data-lucide="cloud" class="w-3 h-3"></i> Tersinkron Supabase</span>'
+          : state.settingsSyncStatus === 'no_table'
+            ? '<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-yellow-400 text-[10px] font-extrabold">Lokal (Tabel Supabase Belum Dibuat)</span>'
+            : state.settingsSyncStatus === 'error'
+              ? '<span class="px-2.5 py-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 text-[10px] font-extrabold">Lokal (Gagal Sinkron Cloud)</span>'
+              : '<span class="px-2.5 py-1 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-extrabold">' + (state.settingsSyncStatus === 'local' ? 'Tersimpan Lokal' : 'Konfigurasi Bawaan') + '</span>';
+
+        const updatedLabel = formatSettingsTimestamp(state.settingsUpdatedAt);
+
+        const tabsHtml = tabs.map(function (t) {
+          const active = state.settingsTab === t.id;
+          return (
+            '<button type="button" data-action="settings-tab" data-tab="' + t.id + '"' +
+              ' class="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer ' +
+              (active
+                ? 'bg-yellow-400 text-zinc-950 shadow-sm'
+                : 'bg-zinc-200/80 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100') + '">' +
+              '<i data-lucide="' + t.icon + '" class="w-3.5 h-3.5"></i>' +
+              '<span>' + escapeHtml(t.label) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        let bodyHtml = '';
+
+        if (state.settingsTab === 'wa-qris') {
+          const waRows = d.whatsappAdmins.map(function (adm, i) {
+            return (
+              '<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-extrabold text-zinc-900 dark:text-zinc-100">' + escapeHtml(adm.label) + '</div>' +
+                  '<div class="font-mono text-xs text-amber-700 dark:text-yellow-400">' + escapeHtml(adm.display) + ' <span class="text-zinc-400">(' + escapeHtml(adm.phone) + ')</span></div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" data-action="move-wa-up" data-index="' + i + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer" title="Naik">&uarr;</button>' +
+                  '<button type="button" data-action="move-wa-down" data-index="' + i + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer" title="Turun">&darr;</button>' +
+                  '<button type="button" data-action="edit-wa-admin" data-index="' + i + '" class="px-2.5 py-1.5 rounded-lg bg-yellow-400/20 text-amber-700 dark:text-yellow-400 text-[11px] font-bold cursor-pointer">Edit</button>' +
+                  '<button type="button" data-action="delete-wa-admin" data-index="' + i + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-600 dark:text-red-400 text-[11px] font-bold cursor-pointer">Hapus</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+          bodyHtml =
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div>' +
+                  '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Nomor WhatsApp Admin</h2>' +
+                  '<p class="text-[11px] text-zinc-500 dark:text-zinc-400">Otomatis dipakai di tombol pesan paket, modal QRIS, dan jadwal konsultasi.</p>' +
+                '</div>' +
+                '<button type="button" data-action="add-wa-admin" class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold cursor-pointer">+ Tambah No. WA</button>' +
+              '</div>' +
+              '<div class="space-y-2">' + waRows + '</div>' +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">QRIS Manual &amp; Media Sosial</h2>' +
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                renderSettingsField('Nama Merchant QRIS', 'qrisMerchantName', d.qrisMerchantName, 'Contoh: BRIJ Academy') +
+                renderSettingsField('URL Gambar QRIS (JPG/PNG)', 'qrisImageUrl', d.qrisImageUrl, 'https://... atau unggah file di bawah') +
+                renderSettingsField('Handle Instagram', 'instagramHandle', d.instagramHandle, '@brijacademy') +
+                renderSettingsField('Link Instagram', 'instagramUrl', d.instagramUrl, 'https://instagram.com/...') +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-3 pt-1">' +
+                '<label class="px-3.5 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-800 text-yellow-400 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90">' +
+                  '<i data-lucide="upload" class="w-3.5 h-3.5"></i> Unggah Foto QRIS' +
+                  '<input type="file" accept="image/png,image/jpeg,image/webp" data-file="settings-qris" class="hidden" />' +
+                '</label>' +
+                (d.qrisImageUrl
+                  ? '<button type="button" data-action="clear-qris-image" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 text-xs font-bold cursor-pointer">Hapus Gambar QRIS</button>'
+                  : '<span class="text-[11px] text-zinc-500">Opsional: foto otomatis dikompres agar ringan.</span>') +
+              '</div>' +
+              (d.qrisImageUrl
+                ? '<div class="p-3 rounded-xl bg-white inline-flex flex-col items-center gap-1.5 border border-zinc-200">' +
+                    '<img src="' + escapeHtml(d.qrisImageUrl) + '" alt="Pratinjau QRIS" class="max-h-48 w-auto rounded-lg object-contain" />' +
+                    '<span class="text-[11px] font-bold text-zinc-800">' + escapeHtml(d.qrisMerchantName || 'Merchant QRIS') + '</span>' +
+                  '</div>'
+                : '') +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Teks Sapaan Otomatis WhatsApp</h2>' +
+              renderSettingsField('Kalimat Pembuka Pesan Order Paket', 'waOrderGreeting', d.waOrderGreeting, 'Halo Admin BRIJ Academy, saya ingin memesan paket belajar & tryout SKD:', true, 2) +
+              renderSettingsField('Kalimat Pembuka Pesan Konsultasi', 'waConsultGreeting', d.waConsultGreeting, 'Halo Admin BRIJ Academy, saya ingin ikut jadwal konsultasi...', true, 2) +
+            '</div>';
+        } else if (state.settingsTab === 'packages') {
+          const activePkgs = d.packages.filter(function (p) { return p.active !== false; }).length;
+          const pkgRows = d.packages.map(function (p, i) {
+            const isDefault = d.defaultPackageId === p.id;
+            return (
+              '<div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 ' + (p.active === false ? 'opacity-60' : '') + '">' +
+                '<div class="min-w-0 space-y-0.5">' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
+                    '<span class="text-xs font-extrabold text-zinc-950 dark:text-zinc-50">' + escapeHtml(p.name) + '</span>' +
+                    (p.featured ? '<span class="px-2 py-0.5 rounded-full bg-yellow-400 text-zinc-950 text-[10px] font-black">' + escapeHtml(p.badge || 'Unggulan') + '</span>' : '') +
+                    (isDefault ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold">Default Form</span>' : '') +
+                    (p.active === false ? '<span class="px-2 py-0.5 rounded-full bg-zinc-300 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold">Disembunyikan</span>' : '') +
+                  '</div>' +
+                  '<div class="font-mono text-xs text-amber-700 dark:text-yellow-400 font-bold">' + escapeHtml(formatRupiah(p.price)) +
+                    (p.saving > 0 ? ' <span class="text-zinc-500 font-normal">(Hemat ' + escapeHtml(formatRupiah(p.saving)) + ')</span>' : '') +
+                  '</div>' +
+                  '<div class="text-[11px] text-zinc-500 dark:text-zinc-400">' + escapeHtml(p.qty + ' ' + p.unit + (p.perUnit ? (' • ' + p.perUnit) : '') + (p.note ? (' • ' + p.note) : '')) + '</div>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center gap-1.5">' +
+                  '<button type="button" data-action="move-pkg-up" data-index="' + i + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer" title="Naik">&uarr;</button>' +
+                  '<button type="button" data-action="move-pkg-down" data-index="' + i + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer" title="Turun">&darr;</button>' +
+                  (!isDefault ? '<button type="button" data-action="set-default-pkg" data-id="' + escapeHtml(p.id) + '" class="px-2.5 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">Set Default</button>' : '') +
+                  '<button type="button" data-action="toggle-pkg-active" data-index="' + i + '" class="px-2.5 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">' + (p.active === false ? 'Tampilkan' : 'Sembunyikan') + '</button>' +
+                  '<button type="button" data-action="edit-package" data-index="' + i + '" class="px-2.5 py-1.5 rounded-lg bg-yellow-400/20 text-amber-700 dark:text-yellow-400 text-[11px] font-bold cursor-pointer">Edit</button>' +
+                  '<button type="button" data-action="delete-package" data-index="' + i + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-600 dark:text-red-400 text-[11px] font-bold cursor-pointer">Hapus</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+          bodyHtml =
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div>' +
+                  '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Jenis Paket &amp; Harga (' + activePkgs + ' tampil dari ' + d.packages.length + ' total)</h2>' +
+                  '<p class="text-[11px] text-zinc-500 dark:text-zinc-400">Otomatis sinkron ke Matriks Hero, Kartu Tiket, dan Dropdown Beli Paket.</p>' +
+                '</div>' +
+                '<button type="button" data-action="add-package" class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold cursor-pointer">+ Tambah Paket</button>' +
+              '</div>' +
+              (activePkgs === 0
+                ? '<div class="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs font-semibold text-red-600 dark:text-red-400">Tidak ada paket yang ditampilkan. Aktifkan minimal 1 paket sebelum menyimpan.</div>'
+                : '') +
+              '<div class="space-y-2.5">' + pkgRows + '</div>' +
+            '</div>';
+        } else if (state.settingsTab === 'hero') {
+          bodyHtml =
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Teks Utama Hero &amp; Tombol CTA</h2>' +
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                renderSettingsField('Hook Baris Atas', 'heroHookTop', d.heroHookTop, 'Target lolos') +
+                renderSettingsField('Hook Besar', 'heroHookBig', d.heroHookBig, 'SKD.') +
+                renderSettingsField('Sub-judul Hero', 'heroHookSub', d.heroHookSub, '') +
+                renderSettingsField('Link Tryout Gratis Eksternal (Opsional)', 'freeTrialUrl', d.freeTrialUrl, 'Kosongkan agar gulir ke simulasi') +
+                renderSettingsField('Judul Tombol CTA Hero', 'heroCtaTitle', d.heroCtaTitle, 'Coba simulasi gratis') +
+                renderSettingsField('Sub-judul Tombol CTA Hero', 'heroCtaSubtitle', d.heroCtaSubtitle, 'Lihat alur belajar, modul & CBT siap pakai') +
+              '</div>' +
+              renderSettingsField('Deskripsi Hero', 'heroDescription', d.heroDescription, '', true, 2) +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Header Kotak Matriks Paket &amp; Identitas</h2>' +
+              '<div class="grid grid-cols-1 md:grid-cols-3 gap-4">' +
+                renderSettingsField('Angka Header Matriks', 'heroMatrixCount', d.heroMatrixCount, '100') +
+                renderSettingsField('Judul Header Matriks', 'heroMatrixTitle', d.heroMatrixTitle, 'tryout SKD & LMS') +
+                renderSettingsField('Sub-judul Header Matriks', 'heroMatrixSubtitle', d.heroMatrixSubtitle, '') +
+              '</div>' +
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                renderSettingsField('Nama Tim / Pendiri', 'founderName', d.founderName, '') +
+                renderSettingsField('Peran / Tagline', 'founderRole', d.founderRole, '') +
+                renderSettingsField('URL Foto Mentor (Opsional)', 'founderPhotoUrl', d.founderPhotoUrl, 'https://... atau unggah di bawah') +
+                renderSettingsField('Disclaimer Singkat (Bawah Hero)', 'disclaimerShort', d.disclaimerShort, '') +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-3">' +
+                '<label class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">' +
+                  '<i data-lucide="image" class="w-3.5 h-3.5"></i> Unggah Foto Mentor' +
+                  '<input type="file" accept="image/png,image/jpeg,image/webp" data-file="settings-founder" class="hidden" />' +
+                '</label>' +
+                (d.founderPhotoUrl
+                  ? '<button type="button" data-action="clear-founder-photo" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 text-xs font-bold cursor-pointer">Hapus Foto</button>'
+                  : '') +
+              '</div>' +
+              (d.founderPhotoUrl
+                ? '<div class="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-950 inline-block border border-zinc-200 dark:border-zinc-800"><img src="' + escapeHtml(d.founderPhotoUrl) + '" alt="Pratinjau Mentor" class="h-28 w-28 rounded-xl object-cover object-top" /></div>'
+                : '') +
+              renderSettingsField('Disclaimer Lengkap Footer', 'disclaimerFull', d.disclaimerFull, '', true, 2) +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Tips Singkat SKD (TWK, TIU, TKP)</h2>' +
+              renderSettingsField('Tips TWK', 'tips.twk', d.tips.twk, '', true, 2) +
+              renderSettingsField('Tips TIU', 'tips.tiu', d.tips.tiu, '', true, 2) +
+              renderSettingsField('Tips TKP', 'tips.tkp', d.tips.tkp, '', true, 2) +
+            '</div>';
+        } else if (state.settingsTab === 'schedule-faq') {
+          const consultRows = d.consultSchedules.map(function (sc, i) {
+            return (
+              '<div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">' +
+                '<div class="text-xs font-bold text-zinc-900 dark:text-zinc-100">' + escapeHtml(sc.day) + ' &mdash; ' + escapeHtml(sc.time) + '</div>' +
+                '<div class="flex gap-1.5">' +
+                  '<button type="button" data-action="move-consult-up" data-index="' + i + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">&uarr;</button>' +
+                  '<button type="button" data-action="move-consult-down" data-index="' + i + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">&darr;</button>' +
+                  '<button type="button" data-action="edit-consult" data-index="' + i + '" class="px-2.5 py-1.5 rounded-lg bg-yellow-400/20 text-amber-700 dark:text-yellow-400 text-[11px] font-bold cursor-pointer">Edit</button>' +
+                  '<button type="button" data-action="delete-consult" data-index="' + i + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-600 dark:text-red-400 text-[11px] font-bold cursor-pointer">Hapus</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+          const faqRows = d.faqs.map(function (f, i) {
+            return (
+              '<div class="p-3.5 rounded-xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-1.5">' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<div class="text-xs font-extrabold text-zinc-950 dark:text-zinc-50">' + escapeHtml(f.q) + '</div>' +
+                  '<div class="flex gap-1 shrink-0">' +
+                    '<button type="button" data-action="move-faq-up" data-index="' + i + '" class="px-2 py-1 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">&uarr;</button>' +
+                    '<button type="button" data-action="move-faq-down" data-index="' + i + '" class="px-2 py-1 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">&darr;</button>' +
+                    '<button type="button" data-action="edit-faq" data-index="' + i + '" class="px-2 py-1 rounded-lg bg-yellow-400/20 text-amber-700 dark:text-yellow-400 text-[11px] font-bold cursor-pointer">Edit</button>' +
+                    '<button type="button" data-action="delete-faq" data-index="' + i + '" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-600 dark:text-red-400 text-[11px] font-bold cursor-pointer">Hapus</button>' +
+                  '</div>' +
+                '</div>' +
+                '<p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">' + escapeHtml(f.a) + '</p>' +
+              '</div>'
+            );
+          }).join('');
+
+          bodyHtml =
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Jadwal Konsultasi / Live Tanya Jawab</h2>' +
+                '<button type="button" data-action="add-consult" class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold cursor-pointer">+ Tambah Jadwal</button>' +
+              '</div>' +
+              renderSettingsField('Judul Section Konsultasi', 'consultTitle', d.consultTitle, 'Konsultasi langsung, tanya sepuasnya') +
+              renderSettingsField('Deskripsi Section Konsultasi', 'consultDescription', d.consultDescription, '', true, 2) +
+              '<div class="space-y-2">' + (consultRows || '<div class="text-xs text-zinc-500">Belum ada jadwal konsultasi.</div>') + '</div>' +
+              renderSettingsField('Catatan Waktu Konsultasi', 'consultNote', d.consultNote, '', true, 2) +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Daftar Tanya Jawab (FAQ)</h2>' +
+                '<button type="button" data-action="add-faq" class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold cursor-pointer">+ Tambah FAQ</button>' +
+              '</div>' +
+              '<div class="space-y-2.5">' + (faqRows || '<div class="text-xs text-zinc-500">Belum ada FAQ.</div>') + '</div>' +
+            '</div>';
+        } else {
+          bodyHtml =
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Sinkronisasi Cloud Supabase</h2>' +
+              '<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">Agar perubahan nomor WA, harga, paket, dan info lainnya otomatis tampil di semua perangkat pengunjung, jalankan SQL tabel <code>site_settings</code> satu kali di <strong>SQL Editor Supabase</strong> Anda.</p>' +
+              '<div class="flex flex-wrap gap-2.5">' +
+                '<button type="button" data-action="copy-settings-sql" class="px-3.5 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 text-yellow-400 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin SQL Supabase</button>' +
+                '<button type="button" data-action="reload-site-settings" class="px-3.5 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Muat Ulang dari Supabase</button>' +
+              '</div>' +
+              '<pre class="p-3.5 rounded-xl bg-zinc-950 text-zinc-200 text-[11px] font-mono overflow-x-auto brij-scroll leading-relaxed select-text">' + escapeHtml(SITE_SETTINGS_SQL) + '</pre>' +
+              '<p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">Catatan keamanan: kebijakan di atas mengizinkan baca publik dan tulis khusus pengguna terautentikasi Supabase Auth (akun Admin). Bila ada pengguna Auth selain admin, perketat <code>WITH CHECK</code>/<code>USING</code> memakai filter email admin.</p>' +
+            '</div>' +
+
+            '<div class="glass-card rounded-2xl p-5 space-y-4">' +
+              '<h2 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50">Cadangan, Impor &amp; Ekspor Konfigurasi</h2>' +
+              '<div class="flex flex-wrap gap-2.5">' +
+                '<button type="button" data-action="export-settings-json" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh JSON</button>' +
+                '<label class="px-3.5 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Impor JSON<input type="file" accept="application/json,.json" data-file="import-settings-json" class="hidden" /></label>' +
+                '<button type="button" data-action="copy-settings-config" class="px-3.5 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="code" class="w-3.5 h-3.5"></i> Salin Blok DEFAULT_LANDING_CONFIG</button>' +
+                '<button type="button" data-action="reset-site-settings" class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-600 dark:text-red-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset ke Bawaan</button>' +
+              '</div>' +
+            '</div>';
+        }
+
+        return (
+          '<div class="space-y-5 animate-fade-up">' +
+            '<div class="flex flex-wrap items-start justify-between gap-3">' +
+              '<div>' +
+                '<span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-yellow-400">Pengelola Landing Page</span>' +
+                '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 mt-0.5">Pengaturan Web</h1>' +
+                '<div class="flex flex-wrap items-center gap-2 mt-2">' +
+                  statusBadge +
+                  (updatedLabel ? '<span class="text-[11px] text-zinc-500 dark:text-zinc-400">Diperbarui: ' + escapeHtml(updatedLabel) + '</span>' : '') +
+                  '<span id="brij-settings-dirty" class="' + (state.settingsDirty ? '' : 'hidden ') + 'px-2.5 py-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 text-[10px] font-extrabold">Ada perubahan belum disimpan</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<button type="button" data-action="preview-landing" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-extrabold text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer">' +
+                  '<i data-lucide="eye" class="w-3.5 h-3.5"></i> Pratinjau Landing' +
+                '</button>' +
+                '<button type="button" data-action="save-site-settings" ' + (state.settingsSaving ? 'disabled' : '') +
+                  ' class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 shadow-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60">' +
+                  '<i data-lucide="save" class="w-3.5 h-3.5"></i> ' + (state.settingsSaving ? 'Menyimpan...' : 'Simpan &amp; Terapkan') +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+
+            (state.settingsSyncStatus === 'no_table'
+              ? '<div class="p-3.5 rounded-2xl bg-amber-100/80 dark:bg-yellow-400/10 border border-amber-300 dark:border-yellow-400/30 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-yellow-200">' +
+                  '<span>Tabel Supabase <code>site_settings</code> belum ditemukan. Perubahan saat ini tersimpan di browser ini sampai SQL dijalankan di Supabase.</span>' +
+                  '<button type="button" data-action="copy-settings-sql" class="px-3 py-1.5 rounded-lg bg-zinc-950 text-yellow-400 font-extrabold cursor-pointer">Salin SQL Setup</button>' +
+                '</div>'
+              : '') +
+
+            '<div class="flex flex-wrap gap-2">' + tabsHtml + '</div>' +
+            bodyHtml +
+          '</div>'
+        );
+      }
+
       function renderAdminOverview() {
         const totalStudents = state.students.length;
         const activeStudents = state.students.filter(function (s) { return s.is_active; }).length;
@@ -2395,6 +3944,7 @@
                 '<button type="button" data-action="add-module" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">+ Tambah Modul Materi</button>' +
                 '<button type="button" data-action="add-student" class="px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 text-xs font-extrabold text-yellow-400 cursor-pointer">+ Tambah Peserta</button>' +
                 '<button type="button" data-action="open-import-students" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Impor Excel Peserta</button>' +
+                '<button type="button" data-action="navigate" data-menu="settings" class="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-extrabold text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="settings" class="w-3.5 h-3.5"></i> Pengaturan Web &amp; Harga</button>' +
               '</div>' +
             '</div>' +
           '</div>'
@@ -2656,7 +4206,8 @@
           { id: 'overview', label: 'Ringkasan', shortLabel: 'Ringkasan', icon: 'layout-dashboard' },
           { id: 'modules', label: 'Kelola Materi & Modul', shortLabel: 'Materi', icon: 'book-open' },
           { id: 'students', label: 'Kelola Peserta', shortLabel: 'Peserta', icon: 'users' },
-          { id: 'progress', label: 'Pantau Progres', shortLabel: 'Progres', icon: 'bar-chart-3' }
+          { id: 'progress', label: 'Pantau Progres', shortLabel: 'Progres', icon: 'bar-chart-3' },
+          { id: 'settings', label: 'Pengaturan Web', shortLabel: 'Web', icon: 'settings' }
         ] : [
           { id: 'dashboard', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
           { id: 'catalog', label: 'Ruang Belajar', shortLabel: 'Belajar', icon: 'play-square' },
@@ -2696,6 +4247,7 @@
           if (state.activeMenu === 'modules') mainContentHtml = renderAdminModules();
           else if (state.activeMenu === 'students') mainContentHtml = renderAdminStudents();
           else if (state.activeMenu === 'progress') mainContentHtml = renderAdminProgress();
+          else if (state.activeMenu === 'settings') mainContentHtml = renderAdminSettings();
           else mainContentHtml = renderAdminOverview();
         } else {
           if (state.activeMenu === 'catalog') {
@@ -2793,13 +4345,23 @@
 
         try {
           let screenHtml = '';
+          const isPreviewingLanding = Boolean(state.user && state.user.role === 'admin' && state.previewLandingFromAdmin);
+          const isLandingVisible = (!state.user && state.authView !== 'login') || isPreviewingLanding;
+
           if (!state.user) {
             screenHtml = state.authView === 'login' ? renderLoginPage() : renderLandingPage();
+          } else if (isPreviewingLanding) {
+            screenHtml =
+              '<div class="bg-yellow-400 text-zinc-950 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold shrink-0 z-50 border-b border-zinc-950/20">' +
+                '<span>MODE PRATINJAU ADMIN &mdash; Menampilkan konfigurasi yang sudah disimpan</span>' +
+                '<button type="button" data-action="exit-preview-landing" class="px-3 py-1 rounded-lg bg-zinc-950 text-yellow-400 hover:bg-zinc-800 text-[11px] font-extrabold cursor-pointer">Kembali ke Panel Admin</button>' +
+              '</div>' +
+              renderLandingPage();
           } else {
             screenHtml = renderShell();
           }
 
-          if (state.user || state.authView !== 'landing') {
+          if (!isLandingVisible) {
             stopInteractiveParticles();
           }
 
@@ -2807,7 +4369,7 @@
           screenHost.innerHTML = screenHtml;
           refreshIcons();
 
-          if (!state.user && state.authView === 'landing') {
+          if (isLandingVisible) {
             initInteractiveParticles();
           } else if (state.user && state.user.role === 'student' && state.activeMenu === 'catalog' && state.activeModuleId) {
             initYoutubePlayerOverlay();
@@ -2836,8 +4398,13 @@
         if (action === 'toggle-theme') {
           toggleTheme();
         } else if (action === 'go-login') {
-          state.authView = 'login';
-          render();
+          if (state.user && state.user.role === 'admin' && state.previewLandingFromAdmin) {
+            state.previewLandingFromAdmin = false;
+            render();
+          } else {
+            state.authView = 'login';
+            render();
+          }
         } else if (action === 'go-landing') {
           state.authView = 'landing';
           render();
@@ -2903,6 +4470,153 @@
           showStudentModal(id);
         } else if (action === 'delete-student') {
           showConfirmDeleteModal('student', id, target.getAttribute('data-label') || 'peserta ini');
+        } else if (action === 'scroll-section') {
+          scrollToLandingSection(target.getAttribute('data-target'));
+        } else if (action === 'hero-cta') {
+          if (LANDING_CONFIG.freeTrialUrl) {
+            window.open(LANDING_CONFIG.freeTrialUrl, '_blank', 'noopener,noreferrer');
+          } else {
+            scrollToLandingSection('simulasi-gratis');
+          }
+        } else if (action === 'select-package') {
+          selectLandingPackage(id);
+        } else if (action === 'order-whatsapp') {
+          handleOrderWhatsapp(target.getAttribute('data-phone'), target.getAttribute('data-paid') === '1');
+        } else if (action === 'open-qris-modal') {
+          openQrisManualModal();
+        } else if (action === 'copy-order-text') {
+          const fv = getOrderFormValues();
+          copyTextToClipboard(
+            buildOrderWaMessage(fv.name, fv.phone, fv.pkg, false),
+            'Format pemesanan QRIS berhasil disalin!'
+          );
+        } else if (action === 'preview-landing') {
+          state.previewLandingFromAdmin = true;
+          render();
+        } else if (action === 'exit-preview-landing') {
+          state.previewLandingFromAdmin = false;
+          render();
+        } else if (action === 'settings-tab') {
+          state.settingsTab = target.getAttribute('data-tab') || 'wa-qris';
+          render();
+        } else if (action === 'save-site-settings') {
+          saveSiteSettings();
+        } else if (action === 'reload-site-settings') {
+          loadSiteSettings(true).then(function () { render(); });
+        } else if (action === 'copy-settings-sql') {
+          copyTextToClipboard(SITE_SETTINGS_SQL, 'SQL tabel site_settings berhasil disalin!');
+        } else if (action === 'copy-settings-config') {
+          const clean = mergeLandingConfig(DEFAULT_LANDING_CONFIG, ensureSettingsDraft());
+          copyTextToClipboard('const DEFAULT_LANDING_CONFIG = ' + JSON.stringify(clean, null, 2) + ';', 'Blok DEFAULT_LANDING_CONFIG berhasil disalin!');
+        } else if (action === 'export-settings-json') {
+          downloadSettingsJson();
+        } else if (action === 'reset-site-settings') {
+          openModal(
+            'Reset Pengaturan Web?',
+            '<div class="space-y-4">' +
+              '<p class="text-sm text-zinc-600 dark:text-zinc-300">Semua teks, nomor WhatsApp, QRIS, paket, harga, jadwal, tips, dan FAQ akan dikembalikan ke bawaan awal.</p>' +
+              '<div class="flex justify-end gap-2">' +
+                '<button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">Batal</button>' +
+                '<button type="button" data-action="confirm-reset-settings" class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-xs font-extrabold text-white cursor-pointer">Ya, Reset</button>' +
+              '</div>' +
+            '</div>'
+          );
+        } else if (action === 'confirm-reset-settings') {
+          closeModal();
+          try { localStorage.removeItem(SETTINGS_LOCAL_KEY); } catch (err) {}
+          state.settingsDraft = cloneConfig(DEFAULT_LANDING_CONFIG);
+          state.settingsDirty = true;
+          saveSiteSettings();
+        } else if (action === 'add-wa-admin') {
+          showWaAdminModal(null);
+        } else if (action === 'edit-wa-admin') {
+          showWaAdminModal(target.getAttribute('data-index'));
+        } else if (action === 'delete-wa-admin') {
+          const d = ensureSettingsDraft();
+          if (d.whatsappAdmins.length <= 1) {
+            showToast('Minimal sisakan 1 nomor WhatsApp Admin.', 'error');
+          } else {
+            d.whatsappAdmins.splice(Number(target.getAttribute('data-index')), 1);
+            state.settingsDirty = true;
+            render();
+          }
+        } else if (action === 'move-wa-up' || action === 'move-wa-down') {
+          if (moveArrayItem(ensureSettingsDraft().whatsappAdmins, Number(target.getAttribute('data-index')), action === 'move-wa-up' ? -1 : 1)) {
+            state.settingsDirty = true;
+            render();
+          }
+        } else if (action === 'add-package') {
+          showPackageModal(null);
+        } else if (action === 'edit-package') {
+          showPackageModal(target.getAttribute('data-index'));
+        } else if (action === 'delete-package') {
+          const d = ensureSettingsDraft();
+          if (d.packages.length <= 1) {
+            showToast('Minimal sisakan 1 paket.', 'error');
+          } else {
+            const idx = Number(target.getAttribute('data-index'));
+            const removed = d.packages[idx];
+            d.packages.splice(idx, 1);
+            if (removed && d.defaultPackageId === removed.id && d.packages[0]) {
+              d.defaultPackageId = d.packages[0].id;
+            }
+            state.settingsDirty = true;
+            render();
+          }
+        } else if (action === 'move-pkg-up' || action === 'move-pkg-down') {
+          if (moveArrayItem(ensureSettingsDraft().packages, Number(target.getAttribute('data-index')), action === 'move-pkg-up' ? -1 : 1)) {
+            state.settingsDirty = true;
+            render();
+          }
+        } else if (action === 'toggle-pkg-active') {
+          const d = ensureSettingsDraft();
+          const idx = Number(target.getAttribute('data-index'));
+          if (d.packages[idx]) {
+            d.packages[idx].active = d.packages[idx].active === false;
+            state.settingsDirty = true;
+            render();
+          }
+        } else if (action === 'set-default-pkg') {
+          const d = ensureSettingsDraft();
+          d.defaultPackageId = id;
+          const targetPkg = d.packages.find(function (p) { return p.id === id; });
+          if (targetPkg && targetPkg.active === false) targetPkg.active = true;
+          state.settingsDirty = true;
+          render();
+        } else if (action === 'add-consult') {
+          showConsultModal(null);
+        } else if (action === 'edit-consult') {
+          showConsultModal(target.getAttribute('data-index'));
+        } else if (action === 'delete-consult') {
+          ensureSettingsDraft().consultSchedules.splice(Number(target.getAttribute('data-index')), 1);
+          state.settingsDirty = true;
+          render();
+        } else if (action === 'move-consult-up' || action === 'move-consult-down') {
+          if (moveArrayItem(ensureSettingsDraft().consultSchedules, Number(target.getAttribute('data-index')), action === 'move-consult-up' ? -1 : 1)) {
+            state.settingsDirty = true;
+            render();
+          }
+        } else if (action === 'add-faq') {
+          showFaqModal(null);
+        } else if (action === 'edit-faq') {
+          showFaqModal(target.getAttribute('data-index'));
+        } else if (action === 'delete-faq') {
+          ensureSettingsDraft().faqs.splice(Number(target.getAttribute('data-index')), 1);
+          state.settingsDirty = true;
+          render();
+        } else if (action === 'move-faq-up' || action === 'move-faq-down') {
+          if (moveArrayItem(ensureSettingsDraft().faqs, Number(target.getAttribute('data-index')), action === 'move-faq-up' ? -1 : 1)) {
+            state.settingsDirty = true;
+            render();
+          }
+        } else if (action === 'clear-qris-image') {
+          ensureSettingsDraft().qrisImageUrl = '';
+          state.settingsDirty = true;
+          render();
+        } else if (action === 'clear-founder-photo') {
+          ensureSettingsDraft().founderPhotoUrl = '';
+          state.settingsDirty = true;
+          render();
         } else if (action === 'confirm-delete') {
           deleteEntity(target.getAttribute('data-entity'), id);
         }
@@ -2928,13 +4642,87 @@
           saveModule(obj);
         } else if (formType === 'student') {
           saveStudent(obj);
+        } else if (formType === 'wa-admin') {
+          const d = ensureSettingsDraft();
+          const phone = normalizeWaPhone(obj.phone);
+          if (!phone) {
+            showToast('Nomor WhatsApp tidak valid.', 'error');
+            return;
+          }
+          const rec = {
+            label: String(obj.label || 'WhatsApp Admin').trim() || 'WhatsApp Admin',
+            phone: phone,
+            display: String(obj.display || '').trim() || formatWaDisplay(phone)
+          };
+          if (obj.index !== '') d.whatsappAdmins[Number(obj.index)] = rec;
+          else d.whatsappAdmins.push(rec);
+          state.settingsDirty = true;
+          closeModal();
+          render();
+        } else if (formType === 'package') {
+          const d = ensureSettingsDraft();
+          const qtyStr = String(obj.qty || '1').trim() || '1';
+          const unitStr = String(obj.unit || 'tryout').trim() || 'tryout';
+          const priceNum = Math.max(0, Number(obj.price) || 0);
+          const savingNum = Math.max(0, Number(obj.saving) || 0);
+          const qtyNum = Number(qtyStr);
+          const autoPerUnit = (qtyNum > 0 && isFinite(qtyNum)) ? (formatRupiah(Math.round(priceNum / qtyNum)) + ' per ' + unitStr) : '';
+          const rec = {
+            id: String(obj.id || ('pkg-' + Date.now())).trim(),
+            qty: qtyStr,
+            unit: unitStr,
+            name: String(obj.name || '').trim() || (qtyStr + ' ' + unitStr),
+            price: priceNum,
+            saving: savingNum,
+            note: String(obj.note || (savingNum > 0 ? ('Hemat ' + formatRupiah(savingNum)) : '')).trim(),
+            perUnit: String(obj.perUnit || autoPerUnit).trim(),
+            badge: String(obj.badge || '').trim(),
+            featured: obj.featured === 'on',
+            active: obj.active === 'on'
+          };
+          if (obj.index !== '') d.packages[Number(obj.index)] = rec;
+          else d.packages.push(rec);
+          state.settingsDirty = true;
+          closeModal();
+          render();
+        } else if (formType === 'consult') {
+          const d = ensureSettingsDraft();
+          const rec = {
+            day: String(obj.day || '').trim(),
+            time: String(obj.time || '').trim()
+          };
+          if (!rec.day || !rec.time) {
+            showToast('Hari dan jam wajib diisi.', 'error');
+            return;
+          }
+          if (obj.index !== '') d.consultSchedules[Number(obj.index)] = rec;
+          else d.consultSchedules.push(rec);
+          state.settingsDirty = true;
+          closeModal();
+          render();
+        } else if (formType === 'faq') {
+          const d = ensureSettingsDraft();
+          const rec = {
+            q: String(obj.q || '').trim(),
+            a: String(obj.a || '').trim()
+          };
+          if (!rec.q || !rec.a) {
+            showToast('Pertanyaan dan jawaban wajib diisi.', 'error');
+            return;
+          }
+          if (obj.index !== '') d.faqs[Number(obj.index)] = rec;
+          else d.faqs.push(rec);
+          state.settingsDirty = true;
+          closeModal();
+          render();
         }
       });
 
       document.addEventListener('input', function (e) {
         const inp = e.target && e.target.closest ? e.target.closest('[data-input]') : null;
         if (!inp) return;
-        if (inp.getAttribute('data-input') === 'search-module') {
+        const inpType = inp.getAttribute('data-input');
+        if (inpType === 'search-module') {
           const pos = inp.selectionStart;
           state.searchQuery = inp.value;
           render();
@@ -2943,6 +4731,24 @@
             reRendered.focus();
             try { reRendered.setSelectionRange(pos, pos); } catch (err) {}
           }
+        } else if (inpType === 'order-name') {
+          state.orderCustomerName = inp.value;
+        } else if (inpType === 'order-phone') {
+          state.orderCustomerPhone = inp.value;
+        } else if (inpType === 'settings-field') {
+          const key = inp.getAttribute('data-key');
+          if (key) {
+            const d = ensureSettingsDraft();
+            if (key.indexOf('tips.') === 0) {
+              const subKey = key.slice(5);
+              if (!d.tips || typeof d.tips !== 'object') d.tips = {};
+              d.tips[subKey] = inp.value;
+            } else {
+              d[key] = inp.value;
+            }
+            state.settingsDirty = true;
+            updateSettingsDirtyBadge();
+          }
         }
       });
 
@@ -2950,6 +4756,32 @@
         const fileInp = e.target && e.target.closest ? e.target.closest('input[data-file="import-students"]') : null;
         if (fileInp && fileInp.files && fileInp.files[0]) {
           handleExcelFileSelected(fileInp.files[0]);
+          return;
+        }
+        const qrisFile = e.target && e.target.closest ? e.target.closest('input[data-file="settings-qris"]') : null;
+        if (qrisFile && qrisFile.files && qrisFile.files[0]) {
+          compressImageToDataUrl(qrisFile.files[0], 680, 0.88, function (dataUrl) {
+            ensureSettingsDraft().qrisImageUrl = dataUrl;
+            state.settingsDirty = true;
+            showToast('Gambar QRIS siap. Klik "Simpan & Terapkan" untuk menyimpan.', 'info');
+            render();
+          });
+          return;
+        }
+        const founderFile = e.target && e.target.closest ? e.target.closest('input[data-file="settings-founder"]') : null;
+        if (founderFile && founderFile.files && founderFile.files[0]) {
+          compressImageToDataUrl(founderFile.files[0], 500, 0.86, function (dataUrl) {
+            ensureSettingsDraft().founderPhotoUrl = dataUrl;
+            state.settingsDirty = true;
+            showToast('Foto mentor siap. Klik "Simpan & Terapkan" untuk menyimpan.', 'info');
+            render();
+          });
+          return;
+        }
+        const jsonFile = e.target && e.target.closest ? e.target.closest('input[data-file="import-settings-json"]') : null;
+        if (jsonFile && jsonFile.files && jsonFile.files[0]) {
+          handleSettingsJsonImport(jsonFile.files[0]);
+          jsonFile.value = '';
           return;
         }
         const sel = e.target && e.target.closest ? e.target.closest('[data-select]') : null;
@@ -2961,6 +4793,18 @@
         } else if (selType === 'filter-progress-subject') {
           state.progressSubjectFilter = sel.value;
           render();
+        } else if (selType === 'order-package') {
+          state.selectedOrderPackageId = sel.value;
+          updateOrderSummaryDOM();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          const modalHost = document.getElementById('brij-modal-host');
+          if (modalHost && modalHost.innerHTML.trim()) {
+            closeModal();
+          }
         }
       });
 
@@ -2970,6 +4814,7 @@
       async function boot() {
         try {
           initPWA();
+          await loadSiteSettings(false);
           if (IS_PREVIEW) {
             initPreviewDataIfNeeded();
           } else {
