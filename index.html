@@ -223,6 +223,78 @@
     .brij-order-highlight {
       animation: brijOrderPulse 1.1s ease-out 1;
     }
+  /* Styling Roda Spin Menu Try Out (Portal Peserta) */
+    .brij-to-spin-stage {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      touch-action: pan-y;
+    }
+
+    .brij-to-spin-svg {
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 50% 50%;
+      will-change: transform;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.38));
+    }
+
+    .brij-to-spin-svg.is-spinning {
+      transition: transform 2.2s cubic-bezier(0.14, 0.86, 0.18, 1);
+    }
+
+    .brij-to-spin-slice {
+      cursor: pointer;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .brij-to-spin-slice:hover {
+      filter: brightness(1.12);
+    }
+
+    .brij-to-spin-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #FACC15;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+    }
+
+    .brij-to-spin-pointer::after {
+      content: '';
+      position: absolute;
+      top: -28px;
+      left: -8px;
+      width: 16px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #09090B;
+      border: 2px solid #FACC15;
+    }
+
+    .brij-to-spin-hub {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 12;
+      box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.25), 0 10px 25px rgba(0, 0, 0, 0.55);
+    }
+
+    .brij-no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .brij-no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
 <body class="m-0 p-0 overflow-hidden antialiased select-none sm:select-auto">
@@ -252,7 +324,19 @@
       const SETTINGS_TABLE = 'site_settings';
       const SETTINGS_ROW_ID = 'landing';
       const SETTINGS_LOCAL_KEY = 'brij_site_settings';
+const TRYOUTS_ROW_ID = 'tryouts';
+      const TRYOUTS_LOCAL_KEY = 'brij_tryouts_data';
+      const TRYOUT_LOG_PREFIX = 'brij_tryout_logs_';
+      const TRYOUT_WHEEL_PAGE_SIZE = 12;
 
+      const DEFAULT_TRYOUTS = [
+        { id: 'to-01', order_number: 1, code: 'TO 1', title: 'Try Out SKD Akbar #1', category: 'SKD', question_count: 110, duration_minutes: 100, cbt_url: 'https://example.com/cbt-to-1', review_url: '', description: 'Simulasi penuh TWK, TIU, dan TKP sesuai komposisi soal standar SKD.', is_featured: true, is_active: true },
+        { id: 'to-02', order_number: 2, code: 'TO 2', title: 'Try Out SKD Akbar #2', category: 'SKD', question_count: 110, duration_minutes: 100, cbt_url: 'https://example.com/cbt-to-2', review_url: '', description: 'Latihan manajemen waktu 100 menit dengan variasi soal penalaran HOTS.', is_featured: false, is_active: true },
+        { id: 'to-03', order_number: 3, code: 'TO 3', title: 'Try Out Fokus TWK #1', category: 'TWK', question_count: 30, duration_minutes: 30, cbt_url: 'https://example.com/cbt-to-3', review_url: '', description: 'Pendalaman Nasionalisme, Integritas, Bela Negara, dan Pilar Negara.', is_featured: false, is_active: true },
+        { id: 'to-04', order_number: 4, code: 'TO 4', title: 'Try Out Fokus TIU #1', category: 'TIU', question_count: 35, duration_minutes: 35, cbt_url: 'https://example.com/cbt-to-4', review_url: '', description: 'Latihan cepat verbal, numerik, deret angka, dan silogisme.', is_featured: false, is_active: true },
+        { id: 'to-05', order_number: 5, code: 'TO 5', title: 'Try Out Fokus TKP #1', category: 'TKP', question_count: 45, duration_minutes: 35, cbt_url: 'https://example.com/cbt-to-5', review_url: '', description: 'Studi kasus pelayanan publik, jejaring kerja, TIK, dan anti radikalisme.', is_featured: false, is_active: true },
+        { id: 'to-06', order_number: 6, code: 'TO 6', title: 'Try Out Mini SKD #1', category: 'MINI', question_count: 55, duration_minutes: 50, cbt_url: 'https://example.com/cbt-to-6', review_url: '', description: 'Pemanasan harian setengah paket sebelum masuk simulasi penuh.', is_featured: false, is_active: true }
+      ];
       const SITE_SETTINGS_SQL = [
         'CREATE TABLE IF NOT EXISTS public.site_settings (',
         '  id text PRIMARY KEY,',
@@ -513,7 +597,20 @@
         settingsDirty: false,
         settingsSaving: false,
         settingsSyncStatus: 'default', // 'default' | 'local' | 'supabase' | 'no_table' | 'error'
-        settingsUpdatedAt: ''
+        settingsUpdatedAt: '',
+        tryouts: [],
+        tryoutLogs: {},
+        tryoutsSyncStatus: 'default', // 'default' | 'local' | 'supabase' | 'no_table' | 'error'
+        tryoutsDirty: false,
+        tryoutsSaving: false,
+        tryoutPortalView: 'spin', // 'spin' | 'grid'
+        tryoutPortalCategory: 'ALL', // 'ALL' | 'SKD' | 'TWK' | 'TIU' | 'TKP' | 'MINI'
+        tryoutPortalSearch: '',
+        tryoutPortalPage: 0,
+        tryoutPortalAllInOne: false,
+        tryoutPortalIndex: 0,
+        tryoutPortalAngle: 0,
+        tryoutAdminPreview: false
       };
 
       // =====================================================================
@@ -4200,20 +4297,849 @@
       // =====================================================================
       // SHELL APLIKASI RESPONSIF (SIDEBAR DESKTOP & FLOATING BOTTOM BAR MOBILE)
       // =====================================================================
+      // =====================================================================
+      // FITUR MENU TRY OUT (RODA SPIN PORTAL PESERTA & KELOLA TRY OUT ADMIN)
+      // =====================================================================
+      let portalToSpinTimer = null;
+      let portalToTouchStartX = 0;
+      let portalToTouchStartY = 0;
+
+      function normalizeTryoutItem(item, idx) {
+        const orderNum = Math.max(1, parseInt(item && item.order_number, 10) || (idx + 1));
+        const catRaw = String((item && item.category) || 'SKD').toUpperCase().trim();
+        const validCats = ['SKD', 'TWK', 'TIU', 'TKP', 'MINI'];
+        const category = validCats.indexOf(catRaw) !== -1 ? catRaw : 'SKD';
+        const code = String((item && item.code) || ('TO ' + orderNum)).trim() || ('TO ' + orderNum);
+        return {
+          id: String((item && item.id) || ('to-' + Date.now() + '-' + idx)).trim(),
+          order_number: orderNum,
+          code: code,
+          title: String((item && item.title) || ('Try Out #' + orderNum)).trim(),
+          category: category,
+          question_count: Math.max(1, parseInt(item && item.question_count, 10) || 110),
+          duration_minutes: Math.max(1, parseInt(item && item.duration_minutes, 10) || 100),
+          cbt_url: sanitizeWebUrl(item && item.cbt_url),
+          review_url: sanitizeWebUrl(item && item.review_url),
+          description: String((item && item.description) || '').trim(),
+          is_featured: Boolean(item && item.is_featured),
+          is_active: !item || item.is_active !== false
+        };
+      }
+
+      function sortTryoutsInPlace() {
+        state.tryouts.sort(function (a, b) {
+          return (Number(a.order_number) || 0) - (Number(b.order_number) || 0);
+        });
+      }
+
+      function getTryoutLogStorageKey() {
+        const uid = state.user && state.user.data && state.user.data.id ? state.user.data.id : 'guest';
+        return TRYOUT_LOG_PREFIX + uid;
+      }
+
+      function loadStudentTryoutLogs() {
+        state.tryoutLogs = {};
+        try {
+          const raw = localStorage.getItem(getTryoutLogStorageKey());
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') state.tryoutLogs = parsed;
+          }
+        } catch (e) {}
+      }
+
+      function saveStudentTryoutLogs() {
+        try {
+          localStorage.setItem(getTryoutLogStorageKey(), JSON.stringify(state.tryoutLogs || {}));
+        } catch (e) {}
+      }
+
+      function getTryoutLog(tryoutId) {
+        return (state.tryoutLogs && state.tryoutLogs[tryoutId]) || { opened: false, done: false, lastAt: '' };
+      }
+
+      function markTryoutOpened(tryoutId) {
+        if (!tryoutId) return;
+        const prev = getTryoutLog(tryoutId);
+        state.tryoutLogs[tryoutId] = {
+          opened: true,
+          done: Boolean(prev.done),
+          lastAt: new Date().toISOString()
+        };
+        saveStudentTryoutLogs();
+      }
+
+      function toggleTryoutDone(tryoutId) {
+        if (!tryoutId) return;
+        const prev = getTryoutLog(tryoutId);
+        const nextDone = !prev.done;
+        state.tryoutLogs[tryoutId] = {
+          opened: prev.opened || nextDone,
+          done: nextDone,
+          lastAt: new Date().toISOString()
+        };
+        saveStudentTryoutLogs();
+        showToast(nextDone ? 'Try Out ditandai selesai!' : 'Status selesai dibatalkan.', 'success');
+      }
+
+      async function loadTryoutsData(showFeedback) {
+        // Muat dari cache lokal dulu agar tampilan instan
+        try {
+          const cached = localStorage.getItem(TRYOUTS_LOCAL_KEY);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.tryouts = parsed.map(normalizeTryoutItem);
+              sortTryoutsInPlace();
+              state.tryoutsSyncStatus = 'local';
+            }
+          }
+        } catch (e) {}
+
+        if (!state.tryouts.length) {
+          state.tryouts = cloneConfig(DEFAULT_TRYOUTS).map(normalizeTryoutItem);
+          state.tryoutsSyncStatus = 'default';
+        }
+
+        if (IS_PREVIEW) {
+          if (showFeedback) showToast('Mode Preview aktif: memakai daftar Try Out lokal.', 'info');
+          return;
+        }
+
+        try {
+          const sb = await getSupabaseClient();
+          if (!sb) return;
+          const res = await sb
+            .from(SETTINGS_TABLE)
+            .select('config, updated_at')
+            .eq('id', TRYOUTS_ROW_ID)
+            .maybeSingle();
+
+          if (res.error) {
+            if (isMissingTableError(res.error)) {
+              state.tryoutsSyncStatus = 'no_table';
+              if (showFeedback) showToast('Tabel site_settings belum dibuat di Supabase.', 'info');
+            } else {
+              state.tryoutsSyncStatus = 'error';
+              if (showFeedback) showToast('Gagal memuat Try Out dari Supabase: ' + res.error.message, 'error');
+            }
+            return;
+          }
+
+          if (res.data && res.data.config && Array.isArray(res.data.config.items)) {
+            state.tryouts = res.data.config.items.map(normalizeTryoutItem);
+            sortTryoutsInPlace();
+            state.tryoutsSyncStatus = 'supabase';
+            state.tryoutsDirty = false;
+            try {
+              localStorage.setItem(TRYOUTS_LOCAL_KEY, JSON.stringify(state.tryouts));
+            } catch (e) {}
+            if (showFeedback) showToast('Daftar Try Out terbaru dimuat dari Supabase.', 'success');
+          } else if (showFeedback) {
+            showToast('Belum ada daftar Try Out tersimpan di cloud. Klik "Simpan ke Cloud" untuk mengunggah.', 'info');
+          }
+        } catch (err) {
+          if (showFeedback) showToast('Gagal menghubungi Supabase.', 'error');
+        }
+      }
+
+      async function saveTryoutsToCloud() {
+        sortTryoutsInPlace();
+        state.tryouts = state.tryouts.map(normalizeTryoutItem);
+        state.tryoutsSaving = true;
+        render();
+
+        try {
+          localStorage.setItem(TRYOUTS_LOCAL_KEY, JSON.stringify(state.tryouts));
+        } catch (e) {}
+
+        if (IS_PREVIEW) {
+          state.tryoutsSyncStatus = 'local';
+          state.tryoutsDirty = false;
+          state.tryoutsSaving = false;
+          showToast('Daftar Try Out tersimpan (Mode Preview / Lokal).', 'success');
+          render();
+          return;
+        }
+
+        try {
+          const sb = await getSupabaseClient();
+          if (!sb) throw new Error('Koneksi Supabase belum tersedia.');
+          const res = await sb
+            .from(SETTINGS_TABLE)
+            .upsert(
+              {
+                id: TRYOUTS_ROW_ID,
+                config: { items: state.tryouts },
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: 'id' }
+            );
+          if (res.error) {
+            if (isMissingTableError(res.error)) {
+              state.tryoutsSyncStatus = 'no_table';
+              showToast('Tersimpan lokal. Buat tabel site_settings lewat menu Pengaturan Web -> Cloud agar tayang ke semua peserta.', 'info');
+            } else {
+              state.tryoutsSyncStatus = 'error';
+              showToast('Tersimpan lokal, gagal sinkron Supabase: ' + res.error.message, 'error');
+            }
+          } else {
+            state.tryoutsSyncStatus = 'supabase';
+            state.tryoutsDirty = false;
+            showToast('Daftar Try Out tersimpan & langsung tayang ke semua peserta!', 'success');
+          }
+        } catch (err) {
+          state.tryoutsSyncStatus = 'error';
+          showToast('Tersimpan lokal. Gagal sinkron cloud: ' + (err && err.message ? err.message : 'Jaringan'), 'error');
+        }
+
+        state.tryoutsSaving = false;
+        render();
+      }
+
+      function getTryoutCategoryBadgeHtml(cat) {
+        const map = {
+          SKD: 'bg-yellow-400 text-zinc-950 border-yellow-300',
+          TWK: 'bg-amber-100 dark:bg-yellow-400/15 text-amber-900 dark:text-yellow-300 border-amber-300 dark:border-yellow-400/35',
+          TIU: 'bg-zinc-900 dark:bg-zinc-800 text-yellow-400 border-zinc-700',
+          TKP: 'bg-yellow-200/80 dark:bg-amber-500/20 text-zinc-950 dark:text-amber-200 border-yellow-400',
+          MINI: 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/35'
+        };
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide border ' + (map[cat] || map.SKD) + '">' + escapeHtml(cat) + '</span>';
+      }
+
+      function getFilteredStudentTryouts() {
+        const q = String(state.tryoutPortalSearch || '').trim().toLowerCase();
+        return state.tryouts.filter(function (t) {
+          if (t.is_active === false) return false;
+          if (state.tryoutPortalCategory !== 'ALL' && t.category !== state.tryoutPortalCategory) return false;
+          if (q) {
+            const hay = (t.code + ' ' + t.title + ' ' + t.description + ' ' + t.category).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function getCurrentWheelSliceItems(filtered) {
+        if (!filtered.length) return { items: [], page: 0, totalPages: 1 };
+        if (state.tryoutPortalAllInOne || filtered.length <= TRYOUT_WHEEL_PAGE_SIZE) {
+          state.tryoutPortalPage = 0;
+          return { items: filtered, page: 0, totalPages: 1 };
+        }
+        const totalPages = Math.ceil(filtered.length / TRYOUT_WHEEL_PAGE_SIZE);
+        const page = Math.max(0, Math.min(totalPages - 1, state.tryoutPortalPage || 0));
+        state.tryoutPortalPage = page;
+        const start = page * TRYOUT_WHEEL_PAGE_SIZE;
+        return {
+          items: filtered.slice(start, start + TRYOUT_WHEEL_PAGE_SIZE),
+          page: page,
+          totalPages: totalPages
+        };
+      }
+
+      function getTryoutWheelSlicePalette(item, idx, total, isDone) {
+        if (isDone) {
+          return { fill: '#065F46', text: '#A7F3D0', sub: '#D1FAE5' };
+        }
+        if (item.is_featured) {
+          return { fill: '#FACC15', text: '#09090B', sub: '#27272A' };
+        }
+        if (state.theme === 'dark') {
+          const darkPal = [
+            { fill: '#18181B', text: '#FACC15', sub: '#E4E4E7' },
+            { fill: '#27272A', text: '#FAFAFA', sub: '#FDE047' },
+            { fill: '#3F3F46', text: '#FDE047', sub: '#E4E4E7' }
+          ];
+          if (total > 2 && total % 2 === 1 && idx === total - 1) return darkPal[2];
+          return darkPal[idx % 2];
+        }
+        const lightPal = [
+          { fill: '#09090B', text: '#FACC15', sub: '#F4F4F5' },
+          { fill: '#FEF9C3', text: '#09090B', sub: '#92400E' },
+          { fill: '#E4E4E7', text: '#09090B', sub: '#3F3F46' }
+        ];
+        if (total > 2 && total % 2 === 1 && idx === total - 1) return lightPal[2];
+        return lightPal[idx % 2];
+      }
+
+      function buildPortalTryoutSpinSvg(items) {
+        const n = items.length;
+        if (!n) return '';
+        const cx = 200;
+        const cy = 200;
+        const r = 172;
+        const sliceDeg = 360 / n;
+        const strokeColor = state.theme === 'dark' ? 'rgba(250, 204, 21, 0.42)' : 'rgba(9, 9, 11, 0.28)';
+        const isDense = n > 12;
+        const isUltra = n > 20;
+        const textR = isUltra ? 136 : (isDense ? 128 : 118);
+        const fontMain = isUltra ? Math.max(8, Math.min(10.5, 220 / n)) : (isDense ? 10.5 : (n <= 6 ? 14 : 12));
+
+        const dotCount = Math.min(24, Math.max(12, n * 2));
+        let rimDots = '';
+        for (let d = 0; d < dotCount; d++) {
+          const dRad = (d * (360 / dotCount) - 90) * Math.PI / 180;
+          const dx = cx + 183 * Math.cos(dRad);
+          const dy = cy + 183 * Math.sin(dRad);
+          const dotFill = d % 2 === 0 ? '#FACC15' : (state.theme === 'dark' ? '#3F3F46' : '#FAFAFA');
+          rimDots += '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="3.1" fill="' + dotFill + '" />';
+        }
+
+        const slicesHtml = items.map(function (item, i) {
+          const log = getTryoutLog(item.id);
+          const pal = getTryoutWheelSlicePalette(item, i, n, log.done);
+          const midDeg = -90 + i * sliceDeg;
+          const startDeg = midDeg - sliceDeg / 2;
+          const endDeg = midDeg + sliceDeg / 2;
+          const sRad = startDeg * Math.PI / 180;
+          const eRad = endDeg * Math.PI / 180;
+          const mRad = midDeg * Math.PI / 180;
+
+          let shapeHtml = '';
+          if (n === 1) {
+            shapeHtml = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + pal.fill + '" stroke="' + strokeColor + '" stroke-width="2" />';
+          } else {
+            const x1 = cx + r * Math.cos(sRad);
+            const y1 = cy + r * Math.sin(sRad);
+            const x2 = cx + r * Math.cos(eRad);
+            const y2 = cy + r * Math.sin(eRad);
+            const largeArc = sliceDeg > 180 ? 1 : 0;
+            const pathD =
+              'M ' + cx + ' ' + cy +
+              ' L ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+              ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) +
+              ' Z';
+            shapeHtml = '<path d="' + pathD + '" fill="' + pal.fill + '" stroke="' + strokeColor + '" stroke-width="1.6" />';
+          }
+
+          const tx = cx + textR * Math.cos(mRad);
+          const ty = cy + textR * Math.sin(mRad);
+          const normDeg = ((midDeg % 360) + 360) % 360;
+          const rotDeg = (normDeg > 90 && normDeg < 270) ? (midDeg + 180) : midDeg;
+
+          let labelHtml = '';
+          if (isUltra) {
+            labelHtml =
+              '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="' + pal.text + '" font-size="' + fontMain.toFixed(1) + '" font-weight="900" text-anchor="middle" dominant-baseline="central" transform="rotate(' + rotDeg.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')" style="pointer-events:none;">' +
+                escapeHtml(String(item.order_number)) +
+              '</text>';
+          } else if (isDense) {
+            labelHtml =
+              '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="' + pal.text + '" font-size="' + fontMain + '" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(' + rotDeg.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')" style="pointer-events:none;">' +
+                escapeHtml(item.code) +
+              '</text>';
+          } else {
+            const subLabel = log.done ? 'SELESAI' : item.category;
+            labelHtml =
+              '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="' + pal.text + '" text-anchor="middle" dominant-baseline="central" transform="rotate(' + rotDeg.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')" style="pointer-events:none;">' +
+                '<tspan x="' + tx.toFixed(1) + '" y="' + (ty - 7).toFixed(1) + '" font-size="' + fontMain + '" font-weight="900">' + escapeHtml(item.code) + '</tspan>' +
+                '<tspan x="' + tx.toFixed(1) + '" y="' + (ty + 8).toFixed(1) + '" fill="' + pal.sub + '" font-size="9.5" font-weight="700">' + escapeHtml(subLabel) + '</tspan>' +
+              '</text>';
+          }
+
+          return (
+            '<g class="brij-to-spin-slice" data-action="to-pick" data-index="' + i + '">' +
+              shapeHtml +
+              labelHtml +
+            '</g>'
+          );
+        }).join('');
+
+        return (
+          '<svg id="brij-to-spin-svg" viewBox="0 0 400 400" class="brij-to-spin-svg w-full h-full select-none" style="transform: rotate(' + state.tryoutPortalAngle.toFixed(2) + 'deg);">' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="192" fill="#09090B" stroke="#FACC15" stroke-width="3" />' +
+            rimDots +
+            slicesHtml +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="50" fill="none" stroke="rgba(250, 204, 21, 0.38)" stroke-width="2" />' +
+          '</svg>'
+        );
+      }
+
+      function syncPortalTryoutWheelDOM(isRandomSpin) {
+        const filtered = getFilteredStudentTryouts();
+        const pageInfo = getCurrentWheelSliceItems(filtered);
+        const items = pageInfo.items;
+        const n = items.length;
+        if (!n) return;
+        const idx = ((state.tryoutPortalIndex % n) + n) % n;
+        state.tryoutPortalIndex = idx;
+        const item = items[idx];
+        const log = getTryoutLog(item.id);
+
+        const svgEl = document.getElementById('brij-to-spin-svg');
+        if (svgEl) {
+          if (isRandomSpin) svgEl.classList.add('is-spinning');
+          else svgEl.classList.remove('is-spinning');
+          svgEl.style.transform = 'rotate(' + state.tryoutPortalAngle.toFixed(2) + 'deg)';
+        }
+
+        const chips = document.querySelectorAll('[data-to-chip]');
+        chips.forEach(function (btn) {
+          const ci = Number(btn.getAttribute('data-to-chip'));
+          if (ci === idx) {
+            btn.className = 'px-3 py-1.5 rounded-full text-[11px] font-extrabold shrink-0 transition cursor-pointer bg-yellow-400 text-zinc-950 shadow-md shadow-yellow-500/20';
+          } else {
+            const doneFlag = btn.getAttribute('data-to-done') === '1';
+            btn.className = doneFlag
+              ? 'px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition cursor-pointer bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/35'
+              : 'px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition cursor-pointer bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-yellow-400';
+          }
+        });
+
+        const activeChip = document.querySelector('[data-to-chip="' + idx + '"]');
+        if (activeChip && typeof activeChip.scrollIntoView === 'function') {
+          activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+
+        const setText = function (id, val) {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setText('brij-to-detail-pos', 'Urutan ' + (idx + 1) + ' dari ' + n + (pageInfo.totalPages > 1 ? (' (Seri ' + (pageInfo.page + 1) + ')') : ''));
+        setText('brij-to-detail-code', item.code);
+        setText('brij-to-detail-title', item.title);
+        setText('brij-to-detail-meta', item.question_count + ' Soal • ' + item.duration_minutes + ' Menit');
+        setText('brij-to-detail-desc', item.description || 'Kerjakan dengan fokus sesuai batas waktu simulasi CBT.');
+
+        const catHost = document.getElementById('brij-to-detail-cat');
+        if (catHost) catHost.innerHTML = getTryoutCategoryBadgeHtml(item.category);
+
+        const statusHost = document.getElementById('brij-to-detail-status');
+        if (statusHost) {
+          statusHost.innerHTML = log.done
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold">Selesai</span>'
+            : (log.opened
+                ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 text-[10px] font-extrabold">Pernah Dibuka</span>'
+                : '<span class="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold">Belum Dikerjakan</span>');
+        }
+
+        const cbtBtn = document.getElementById('brij-to-detail-cbt');
+        if (cbtBtn) {
+          if (item.cbt_url) {
+            cbtBtn.setAttribute('href', item.cbt_url);
+            cbtBtn.setAttribute('data-id', item.id);
+            cbtBtn.classList.remove('hidden');
+          } else {
+            cbtBtn.classList.add('hidden');
+          }
+        }
+
+        const revBtn = document.getElementById('brij-to-detail-review');
+        if (revBtn) {
+          if (item.review_url) {
+            revBtn.setAttribute('href', item.review_url);
+            revBtn.classList.remove('hidden');
+          } else {
+            revBtn.classList.add('hidden');
+          }
+        }
+
+        const doneBtn = document.getElementById('brij-to-detail-done');
+        if (doneBtn) {
+          doneBtn.setAttribute('data-id', item.id);
+          doneBtn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>' + (log.done ? 'Batal Selesai' : 'Tandai Selesai') + '</span>';
+          doneBtn.className = log.done
+            ? 'px-4 py-3 rounded-xl border border-emerald-500 bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer'
+            : 'px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-yellow-500 text-zinc-800 dark:text-zinc-200 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer';
+          refreshIcons();
+        }
+
+        const cardEl = document.getElementById('brij-to-detail-card');
+        if (cardEl && !isRandomSpin) {
+          cardEl.classList.remove('brij-order-highlight');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('brij-order-highlight');
+        }
+      }
+
+      function rotatePortalTryoutWheelTo(targetIdx, extraSpins) {
+        const filtered = getFilteredStudentTryouts();
+        const pageInfo = getCurrentWheelSliceItems(filtered);
+        const items = pageInfo.items;
+        const n = items.length;
+        if (!n) return;
+
+        if (portalToSpinTimer) {
+          clearTimeout(portalToSpinTimer);
+          portalToSpinTimer = null;
+        }
+
+        const normIdx = ((targetIdx % n) + n) % n;
+        const sliceDeg = 360 / n;
+        const targetMod = ((-normIdx * sliceDeg) % 360 + 360) % 360;
+        const currentMod = ((state.tryoutPortalAngle % 360) + 360) % 360;
+        let delta = targetMod - currentMod;
+
+        if (extraSpins) {
+          if (delta <= 0) delta += 360;
+          delta += extraSpins * 360;
+        } else {
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+        }
+
+        state.tryoutPortalIndex = normIdx;
+        state.tryoutPortalAngle += delta;
+        syncPortalTryoutWheelDOM(Boolean(extraSpins));
+
+        if (extraSpins) {
+          portalToSpinTimer = setTimeout(function () {
+            const cardEl = document.getElementById('brij-to-detail-card');
+            if (cardEl) {
+              cardEl.classList.remove('brij-order-highlight');
+              void cardEl.offsetWidth;
+              cardEl.classList.add('brij-order-highlight');
+            }
+            const item = items[normIdx];
+            if (item) showToast('Terpilih: ' + item.code + ' — ' + item.title, 'success');
+          }, 2250);
+        }
+      }
+
+      function renderStudentTryoutsPage() {
+        const allActive = state.tryouts.filter(function (t) { return t.is_active !== false; });
+        const doneTotal = allActive.filter(function (t) { return getTryoutLog(t.id).done; }).length;
+        const filtered = getFilteredStudentTryouts();
+        const pageInfo = getCurrentWheelSliceItems(filtered);
+        const items = pageInfo.items;
+        const isSpin = state.tryoutPortalView !== 'grid';
+
+        const catTabs = ['ALL', 'SKD', 'TWK', 'TIU', 'TKP', 'MINI'].map(function (c) {
+          const active = state.tryoutPortalCategory === c;
+          return (
+            '<button type="button" data-action="to-filter-cat" data-cat="' + c + '"' +
+              ' class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ' +
+              (active
+                ? 'bg-yellow-400 text-zinc-950 shadow-sm'
+                : 'bg-white/90 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100') + '">' +
+              (c === 'ALL' ? 'Semua' : c) +
+            '</button>'
+          );
+        }).join('');
+
+        let pageButtonsHtml = '';
+        if (filtered.length > TRYOUT_WHEEL_PAGE_SIZE) {
+          const serBtns = [];
+          for (let p = 0; p < Math.ceil(filtered.length / TRYOUT_WHEEL_PAGE_SIZE); p++) {
+            const startNum = p * TRYOUT_WHEEL_PAGE_SIZE + 1;
+            const endNum = Math.min(filtered.length, (p + 1) * TRYOUT_WHEEL_PAGE_SIZE);
+            const active = !state.tryoutPortalAllInOne && pageInfo.page === p;
+            serBtns.push(
+              '<button type="button" data-action="to-set-page" data-page="' + p + '"' +
+                ' class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 cursor-pointer ' +
+                (active ? 'bg-yellow-400 text-zinc-950' : 'bg-zinc-200/80 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-300 dark:border-zinc-800') + '">' +
+                'Seri ' + startNum + '–' + endNum +
+              '</button>'
+            );
+          }
+          pageButtonsHtml =
+            '<div class="flex flex-wrap items-center gap-2">' +
+              serBtns.join('') +
+              '<button type="button" data-action="to-toggle-density"' +
+                ' class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 cursor-pointer ' +
+                (state.tryoutPortalAllInOne ? 'bg-zinc-950 dark:bg-yellow-400 text-yellow-400 dark:text-zinc-950' : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700') + '">' +
+                (state.tryoutPortalAllInOne ? 'Mode 12/Roda' : ('Semua (' + filtered.length + ') di 1 Roda')) +
+              '</button>' +
+            '</div>';
+        }
+
+        let bodyHtml = '';
+        if (!filtered.length) {
+          bodyHtml =
+            '<div class="glass-card rounded-3xl p-10 text-center space-y-2">' +
+              '<i data-lucide="disc" class="w-10 h-10 text-zinc-400 mx-auto"></i>' +
+              '<h3 class="text-base font-extrabold text-zinc-800 dark:text-zinc-200">Tidak Ada Paket Try Out Ditemukan</h3>' +
+              '<p class="text-xs text-zinc-500">Coba ubah filter kategori atau kata kunci pencarian.</p>' +
+            '</div>';
+        } else if (!isSpin) {
+          const gridCards = filtered.map(function (t) {
+            const log = getTryoutLog(t.id);
+            return (
+              '<div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition">' +
+                '<div class="space-y-2">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                    '<div class="flex items-center gap-2">' + getTryoutCategoryBadgeHtml(t.category) + '<span class="text-xs font-black text-amber-700 dark:text-yellow-400">' + escapeHtml(t.code) + '</span></div>' +
+                    (log.done
+                      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold">Selesai</span>'
+                      : (log.opened ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 text-[10px] font-bold">Dibuka</span>' : '')) +
+                  '</div>' +
+                  '<h3 class="text-sm font-extrabold text-zinc-950 dark:text-zinc-50 leading-snug">' + escapeHtml(t.title) + '</h3>' +
+                  '<div class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">' + t.question_count + ' Soal &bull; ' + t.duration_minutes + ' Menit</div>' +
+                  (t.description ? '<p class="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2">' + escapeHtml(t.description) + '</p>' : '') +
+                '</div>' +
+                '<div class="flex items-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">' +
+                  '<button type="button" data-action="to-toggle-done" data-id="' + escapeHtml(t.id) + '" class="px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-[11px] font-bold cursor-pointer ' + (log.done ? 'text-emerald-600 dark:text-emerald-400 border-emerald-500/50' : 'text-zinc-700 dark:text-zinc-300') + '">' + (log.done ? 'Selesai' : 'Tandai') + '</button>' +
+                  (t.cbt_url
+                    ? '<a href="' + escapeHtml(t.cbt_url) + '" target="_blank" rel="noopener noreferrer" data-action="to-open-cbt" data-id="' + escapeHtml(t.id) + '" class="flex-1 py-2 px-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5"><span>Mulai CBT</span><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>'
+                    : '<span class="flex-1 py-2 px-3 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-zinc-500 text-xs font-bold text-center">Link Segera</span>') +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+          bodyHtml = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">' + gridCards + '</div>';
+        } else {
+          const safeIdx = ((state.tryoutPortalIndex % items.length) + items.length) % items.length;
+          state.tryoutPortalIndex = safeIdx;
+          const activeItem = items[safeIdx];
+          const log = getTryoutLog(activeItem.id);
+
+          const chipsHtml = items.map(function (it, i) {
+            const itLog = getTryoutLog(it.id);
+            const active = i === safeIdx;
+            const cls = active
+              ? 'px-3 py-1.5 rounded-full text-[11px] font-extrabold shrink-0 transition cursor-pointer bg-yellow-400 text-zinc-950 shadow-md shadow-yellow-500/20'
+              : (itLog.done
+                  ? 'px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition cursor-pointer bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/35'
+                  : 'px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition cursor-pointer bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-yellow-400');
+            return '<button type="button" data-action="to-pick" data-index="' + i + '" data-to-chip="' + i + '" data-to-done="' + (itLog.done ? '1' : '0') + '" class="' + cls + '">' + escapeHtml(it.code) + '</button>';
+          }).join('');
+
+          bodyHtml =
+            pageButtonsHtml +
+            '<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">' +
+              '<div class="lg:col-span-6 flex flex-col items-center gap-4">' +
+                '<div id="brij-to-spin-stage" class="brij-to-spin-stage">' +
+                  '<div class="brij-to-spin-pointer"></div>' +
+                  buildPortalTryoutSpinSvg(items) +
+                  '<button type="button" data-action="to-spin-random" title="Putar acak Try Out"' +
+                    ' class="brij-to-spin-hub w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-zinc-950 hover:bg-zinc-900 border-4 border-yellow-400 text-yellow-400 flex flex-col items-center justify-center gap-0.5 transition hover:scale-105 cursor-pointer">' +
+                    '<i data-lucide="rotate-cw" class="w-5 h-5"></i>' +
+                    '<span class="text-[10px] font-black tracking-wider uppercase">PUTAR</span>' +
+                  '</button>' +
+                '</div>' +
+
+                '<div class="flex flex-wrap items-center justify-center gap-2">' +
+                  '<button type="button" data-action="to-prev" class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 text-xs font-extrabold text-zinc-800 dark:text-zinc-100 inline-flex items-center gap-1 cursor-pointer"><i data-lucide="chevron-left" class="w-4 h-4"></i> Sebelumnya</button>' +
+                  '<button type="button" data-action="to-spin-random" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md shadow-yellow-500/20 cursor-pointer"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Putar Acak</button>' +
+                  '<button type="button" data-action="to-next" class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 text-xs font-extrabold text-zinc-800 dark:text-zinc-100 inline-flex items-center gap-1 cursor-pointer">Berikutnya <i data-lucide="chevron-right" class="w-4 h-4"></i></button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="lg:col-span-6 space-y-4">' +
+                '<div id="brij-to-detail-card" class="glass-card rounded-3xl p-6 sm:p-7 space-y-4">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                    '<div class="flex items-center gap-2">' +
+                      '<span id="brij-to-detail-cat">' + getTryoutCategoryBadgeHtml(activeItem.category) + '</span>' +
+                      '<span id="brij-to-detail-pos" class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">Urutan ' + (safeIdx + 1) + ' dari ' + items.length + (pageInfo.totalPages > 1 ? (' (Seri ' + (pageInfo.page + 1) + ')') : '') + '</span>' +
+                    '</div>' +
+                    '<span id="brij-to-detail-status">' +
+                      (log.done
+                        ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold">Selesai</span>'
+                        : (log.opened ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-yellow-400/15 text-amber-800 dark:text-yellow-300 text-[10px] font-extrabold">Pernah Dibuka</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold">Belum Dikerjakan</span>')) +
+                    '</span>' +
+                  '</div>' +
+
+                  '<div>' +
+                    '<div id="brij-to-detail-code" class="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-yellow-400">' + escapeHtml(activeItem.code) + '</div>' +
+                    '<h2 id="brij-to-detail-title" class="text-2xl font-black text-zinc-950 dark:text-zinc-50 leading-tight mt-0.5">' + escapeHtml(activeItem.title) + '</h2>' +
+                  '</div>' +
+
+                  '<div class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">' +
+                    '<span class="text-[11px] font-bold uppercase text-zinc-500">Format Simulasi</span>' +
+                    '<span id="brij-to-detail-meta" class="font-mono text-xs sm:text-sm font-extrabold text-zinc-900 dark:text-yellow-400">' + activeItem.question_count + ' Soal • ' + activeItem.duration_minutes + ' Menit</span>' +
+                  '</div>' +
+
+                  '<p id="brij-to-detail-desc" class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">' + escapeHtml(activeItem.description || 'Kerjakan dengan fokus sesuai batas waktu simulasi CBT.') + '</p>' +
+
+                  '<div class="flex flex-wrap items-center gap-2.5 pt-1">' +
+                    '<a id="brij-to-detail-cbt" href="' + escapeHtml(activeItem.cbt_url || '#') + '" target="_blank" rel="noopener noreferrer" data-action="to-open-cbt" data-id="' + escapeHtml(activeItem.id) + '" class="' + (activeItem.cbt_url ? '' : 'hidden ') + 'flex-1 py-3 px-5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 shadow-lg shadow-yellow-500/20">' +
+                      '<span>Mulai Ujian CBT</span><i data-lucide="external-link" class="w-4 h-4"></i>' +
+                    '</a>' +
+                    '<a id="brij-to-detail-review" href="' + escapeHtml(activeItem.review_url || '#') + '" target="_blank" rel="noopener noreferrer" class="' + (activeItem.review_url ? '' : 'hidden ') + 'px-4 py-3 rounded-xl bg-zinc-900 dark:bg-zinc-800 text-yellow-400 text-xs font-extrabold inline-flex items-center justify-center gap-1.5">' +
+                      '<i data-lucide="file-text" class="w-4 h-4"></i> Pembahasan' +
+                    '</a>' +
+                    '<button id="brij-to-detail-done" type="button" data-action="to-toggle-done" data-id="' + escapeHtml(activeItem.id) + '"' +
+                      ' class="px-4 py-3 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer ' +
+                      (log.done ? 'border-emerald-500 bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-yellow-500 text-zinc-800 dark:text-zinc-200') + '">' +
+                      '<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>' + (log.done ? 'Batal Selesai' : 'Tandai Selesai') + '</span>' +
+                    '</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="space-y-1.5">' +
+                  '<div class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">Loncat cepat (hijau = sudah selesai):</div>' +
+                  '<div class="flex items-center gap-2 overflow-x-auto brij-no-scrollbar pb-1">' + chipsHtml + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        }
+
+        return (
+          '<div class="space-y-6 animate-fade-up">' +
+            (state.user && state.user.role === 'admin' && state.tryoutAdminPreview
+              ? '<div class="p-3 rounded-2xl bg-yellow-400 text-zinc-950 flex items-center justify-between gap-2 text-xs font-extrabold">' +
+                  '<span>Pratinjau Tampilan Roda Spin Peserta</span>' +
+                  '<button type="button" data-action="admin-to-exit-preview" class="px-3 py-1.5 rounded-lg bg-zinc-950 text-yellow-400 cursor-pointer">Kembali Kelola Try Out</button>' +
+                '</div>'
+              : '') +
+
+            '<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">' +
+              '<div>' +
+                '<span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-yellow-400">Arena Simulasi CBT</span>' +
+                '<h1 class="text-2xl sm:text-3xl font-extrabold text-zinc-950 dark:text-zinc-50 mt-0.5">Try Out Roda Spin</h1>' +
+                '<p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">Selesai dikerjakan: <strong class="text-emerald-600 dark:text-emerald-400">' + doneTotal + '/' + allActive.length + '</strong> paket Try Out.</p>' +
+              '</div>' +
+              '<div class="inline-flex items-center p-1 rounded-2xl bg-zinc-200/90 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 shrink-0">' +
+                '<button type="button" data-action="to-spin-mode" data-mode="spin" class="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ' + (isSpin ? 'bg-yellow-400 text-zinc-950 shadow-sm' : 'text-zinc-600 dark:text-zinc-400') + '"><i data-lucide="disc" class="w-3.5 h-3.5"></i> Roda Spin</button>' +
+                '<button type="button" data-action="to-spin-mode" data-mode="grid" class="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ' + (!isSpin ? 'bg-yellow-400 text-zinc-950 shadow-sm' : 'text-zinc-600 dark:text-zinc-400') + '"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Daftar Grid</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<div class="flex flex-wrap gap-2">' + catTabs + '</div>' +
+              '<div class="relative w-full sm:w-64">' +
+                '<span class="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400 pointer-events-none"><i data-lucide="search" class="w-4 h-4"></i></span>' +
+                '<input type="text" data-input="to-search" value="' + escapeHtml(state.tryoutPortalSearch) + '" placeholder="Cari TO 5 atau judul..." class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white/90 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:border-yellow-500 focus:outline-none" />' +
+              '</div>' +
+            '</div>' +
+
+            bodyHtml +
+          '</div>'
+        );
+      }
+
+      // --- MODAL & HALAMAN KELOLA TRY OUT (ADMIN) ---
+      function showTryoutItemModal(tryoutId) {
+        const item = tryoutId ? state.tryouts.find(function (t) { return t.id === tryoutId; }) : null;
+        const nextNum = state.tryouts.length > 0 ? Math.max.apply(null, state.tryouts.map(function (t) { return Number(t.order_number) || 0; })) + 1 : 1;
+        openModal(
+          item ? 'Edit Paket Try Out' : 'Tambah Paket Try Out Baru',
+          '<form data-form="tryout-item" class="space-y-3.5">' +
+            '<input type="hidden" name="id" value="' + escapeHtml(item ? item.id : ('to-' + Date.now())) + '" />' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Urutan</label><input type="number" name="order_number" min="1" required value="' + escapeHtml(item ? item.order_number : nextNum) + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Kode di Roda</label><input type="text" name="code" required value="' + escapeHtml(item ? item.code : ('TO ' + nextNum)) + '" placeholder="Mis: TO 1" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Kategori</label><select name="category" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm">' +
+                ['SKD', 'TWK', 'TIU', 'TKP', 'MINI'].map(function (c) {
+                  return '<option value="' + c + '" ' + ((item && item.category === c) ? 'selected' : '') + '>' + c + '</option>';
+                }).join('') +
+              '</select></div>' +
+            '</div>' +
+            '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Judul Try Out</label><input type="text" name="title" required value="' + escapeHtml(item ? item.title : '') + '" placeholder="Contoh: Try Out SKD Akbar #7" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+            '<div class="grid grid-cols-2 gap-3">' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Jumlah Soal</label><input type="number" name="question_count" min="1" value="' + escapeHtml(item ? item.question_count : 110) + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Durasi (Menit)</label><input type="number" name="duration_minutes" min="1" value="' + escapeHtml(item ? item.duration_minutes : 100) + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+            '</div>' +
+            '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Link CBT Ujian</label><input type="url" name="cbt_url" value="' + escapeHtml(item ? item.cbt_url : '') + '" placeholder="https://cbt.domainanda.com/to-7" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+            '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Link Pembahasan PDF/Video (Opsional)</label><input type="url" name="review_url" value="' + escapeHtml(item ? item.review_url : '') + '" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+            '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Deskripsi Singkat</label><textarea name="description" rows="2" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm">' + escapeHtml(item ? item.description : '') + '</textarea></div>' +
+            '<div class="flex flex-wrap gap-5 pt-1">' +
+              '<label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><input type="checkbox" name="is_featured" ' + (item && item.is_featured ? 'checked' : '') + ' class="w-4 h-4 accent-yellow-400" /> Sorot Warna Emas di Roda</label>' +
+              '<label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><input type="checkbox" name="is_active" ' + (!item || item.is_active !== false ? 'checked' : '') + ' class="w-4 h-4 accent-yellow-400" /> Tampilkan ke Peserta</label>' +
+            '</div>' +
+            '<div class="flex justify-end gap-2 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold cursor-pointer">Batal</button>' +
+              '<button type="submit" class="px-5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Terapkan</button>' +
+            '</div>' +
+          '</form>',
+          'max-w-lg'
+        );
+      }
+
+      function showTryoutBatchModal() {
+        const nextNum = state.tryouts.length > 0 ? Math.max.apply(null, state.tryouts.map(function (t) { return Number(t.order_number) || 0; })) + 1 : 1;
+        openModal(
+          'Generator Paket Try Out Massal',
+          '<form data-form="tryout-batch" class="space-y-4">' +
+            '<p class="text-xs text-zinc-500 leading-relaxed">Buat banyak slot Try Out sekaligus (misalnya TO 7 s.d. TO 30), lalu tempel tautan CBT masing-masing melalui tombol Edit.</p>' +
+            '<div class="grid grid-cols-2 gap-3">' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Mulai Nomor</label><input type="number" name="start_num" min="1" required value="' + nextNum + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Sampai Nomor</label><input type="number" name="end_num" min="1" required value="' + (nextNum + 9) + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-3 gap-3">' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Kategori</label><select name="category" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm"><option value="SKD">SKD</option><option value="TWK">TWK</option><option value="TIU">TIU</option><option value="TKP">TKP</option><option value="MINI">MINI</option></select></div>' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Jml Soal</label><input type="number" name="question_count" min="1" value="110" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+              '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Menit</label><input type="number" name="duration_minutes" min="1" value="100" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+            '</div>' +
+            '<div><label class="block text-xs font-semibold text-zinc-500 uppercase mb-1">Template Judul (gunakan {N} untuk nomor)</label><input type="text" name="title_tpl" value="Try Out SKD #{N}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-sm" /></div>' +
+            '<div class="flex justify-end gap-2 pt-2">' +
+              '<button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold cursor-pointer">Batal</button>' +
+              '<button type="submit" class="px-5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-xs font-extrabold text-zinc-950 cursor-pointer">Buat Slot Try Out</button>' +
+            '</div>' +
+          '</form>'
+        );
+      }
+
+      function renderAdminTryouts() {
+        if (state.tryoutAdminPreview) {
+          return renderStudentTryoutsPage();
+        }
+        const syncBadge = state.tryoutsSyncStatus === 'supabase'
+          ? '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold">Tersinkron Supabase</span>'
+          : '<span class="px-2.5 py-1 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-extrabold">' + (state.tryoutsSyncStatus === 'no_table' ? 'Lokal (Tabel belum dibuat)' : 'Data Lokal / Bawaan') + '</span>';
+
+        const rowsHtml = state.tryouts.length > 0 ? state.tryouts.map(function (t) {
+          return (
+            '<tr class="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/50 ' + (t.is_active === false ? 'opacity-60' : '') + '">' +
+              '<td class="py-3 px-4 font-mono text-xs font-bold">' + escapeHtml(t.order_number) + '</td>' +
+              '<td class="py-3 px-4">' +
+                '<div class="flex items-center gap-2 mb-0.5">' + getTryoutCategoryBadgeHtml(t.category) + '<span class="text-xs font-black text-amber-700 dark:text-yellow-400">' + escapeHtml(t.code) + '</span>' + (t.is_featured ? '<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-zinc-950 text-[9px] font-black">EMAS</span>' : '') + '</div>' +
+                '<div class="text-xs font-bold text-zinc-900 dark:text-zinc-100">' + escapeHtml(t.title) + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-4 text-xs text-zinc-500">' + t.question_count + ' Soal / ' + t.duration_minutes + ' Mnt</td>' +
+              '<td class="py-3 px-4 text-xs">' + (t.cbt_url ? '<span class="text-emerald-600 dark:text-emerald-400 font-bold">Siap</span>' : '<span class="text-amber-600 dark:text-yellow-400">Kosong</span>') + '</td>' +
+              '<td class="py-3 px-4 text-right">' +
+                '<div class="inline-flex items-center gap-1">' +
+                  '<button type="button" data-action="admin-to-move-up" data-id="' + escapeHtml(t.id) + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">&uarr;</button>' +
+                  '<button type="button" data-action="admin-to-move-down" data-id="' + escapeHtml(t.id) + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer">&darr;</button>' +
+                  '<button type="button" data-action="admin-to-toggle-active" data-id="' + escapeHtml(t.id) + '" class="px-2 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[10px] font-bold cursor-pointer">' + (t.is_active === false ? 'Tampil' : 'Sembunyi') + '</button>' +
+                  '<button type="button" data-action="admin-to-edit" data-id="' + escapeHtml(t.id) + '" class="px-2.5 py-1.5 rounded-lg bg-yellow-400/20 text-amber-700 dark:text-yellow-400 text-[11px] font-bold cursor-pointer">Edit</button>' +
+                  '<button type="button" data-action="admin-to-delete" data-id="' + escapeHtml(t.id) + '" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-600 dark:text-red-400 text-[11px] font-bold cursor-pointer">Hapus</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('') : '<tr><td colspan="5" class="py-8 text-center text-xs text-zinc-500">Belum ada paket Try Out. Klik "+ Tambah Try Out" atau "Buat Massal".</td></tr>';
+
+        return (
+          '<div class="space-y-5 animate-fade-up">' +
+            '<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">' +
+              '<div>' +
+                '<span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-yellow-400">Pengelola Arena Simulasi</span>' +
+                '<h1 class="text-2xl font-extrabold text-zinc-950 dark:text-zinc-50 mt-0.5">Kelola Try Out (Roda Spin)</h1>' +
+                '<div class="flex flex-wrap items-center gap-2 mt-2">' +
+                  syncBadge +
+                  (state.tryoutsDirty ? '<span class="px-2.5 py-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 text-[10px] font-extrabold">Ada perubahan belum disimpan ke Cloud</span>' : '') +
+                '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap gap-2">' +
+                '<button type="button" data-action="admin-to-preview-student" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-extrabold cursor-pointer">Pratinjau Roda</button>' +
+                '<button type="button" data-action="admin-to-batch-modal" class="px-3.5 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-800 text-yellow-400 text-xs font-extrabold cursor-pointer">Buat Massal</button>' +
+                '<button type="button" data-action="admin-to-add" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-extrabold cursor-pointer">+ Tambah Try Out</button>' +
+                '<button type="button" data-action="admin-to-reload-cloud" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-bold cursor-pointer">Muat Ulang</button>' +
+                '<button type="button" data-action="admin-to-save-cloud" ' + (state.tryoutsSaving ? 'disabled' : '') + ' class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold cursor-pointer disabled:opacity-60">' + (state.tryoutsSaving ? 'Menyimpan...' : 'Simpan ke Cloud') + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="glass-card rounded-2xl overflow-hidden">' +
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead><tr class="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/60 text-[11px] font-bold uppercase text-zinc-500">' +
+                    '<th class="py-3 px-4">#</th><th class="py-3 px-4">Try Out</th><th class="py-3 px-4">Format</th><th class="py-3 px-4">Link CBT</th><th class="py-3 px-4 text-right">Aksi</th>' +
+                  '</tr></thead>' +
+                  '<tbody>' + rowsHtml + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
       function renderShell() {
         const isAdmin = state.user.role === 'admin';
         const navItems = isAdmin ? [
           { id: 'overview', label: 'Ringkasan', shortLabel: 'Ringkasan', icon: 'layout-dashboard' },
           { id: 'modules', label: 'Kelola Materi & Modul', shortLabel: 'Materi', icon: 'book-open' },
+          { id: 'tryouts', label: 'Kelola Try Out', shortLabel: 'Try Out', icon: 'disc' },
           { id: 'students', label: 'Kelola Peserta', shortLabel: 'Peserta', icon: 'users' },
           { id: 'progress', label: 'Pantau Progres', shortLabel: 'Progres', icon: 'bar-chart-3' },
           { id: 'settings', label: 'Pengaturan Web', shortLabel: 'Web', icon: 'settings' }
         ] : [
           { id: 'dashboard', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
           { id: 'catalog', label: 'Ruang Belajar', shortLabel: 'Belajar', icon: 'play-square' },
+          { id: 'tryouts', label: 'Try Out', shortLabel: 'Try Out', icon: 'disc' },
           { id: 'my-progress', label: 'Progres Saya', shortLabel: 'Progres', icon: 'check-square' }
         ];
-
         const desktopNavHtml = navItems.map(function (item) {
           const active = state.activeMenu === item.id;
           return (
@@ -4245,6 +5171,7 @@
         let mainContentHtml = '';
         if (isAdmin) {
           if (state.activeMenu === 'modules') mainContentHtml = renderAdminModules();
+          else if (state.activeMenu === 'tryouts') mainContentHtml = renderAdminTryouts();
           else if (state.activeMenu === 'students') mainContentHtml = renderAdminStudents();
           else if (state.activeMenu === 'progress') mainContentHtml = renderAdminProgress();
           else if (state.activeMenu === 'settings') mainContentHtml = renderAdminSettings();
@@ -4254,6 +5181,8 @@
             mainContentHtml = state.activeModuleId
               ? renderStudentModuleDetail(state.activeModuleId)
               : renderStudentCatalog();
+          } else if (state.activeMenu === 'tryouts') {
+            mainContentHtml = renderStudentTryoutsPage();
           } else if (state.activeMenu === 'my-progress') {
             mainContentHtml = renderStudentProgressPage();
           } else {
@@ -4617,6 +5546,95 @@
           ensureSettingsDraft().founderPhotoUrl = '';
           state.settingsDirty = true;
           render();
+          } else if (action === 'to-spin-mode') {
+          state.tryoutPortalView = target.getAttribute('data-mode') === 'grid' ? 'grid' : 'spin';
+          render();
+        } else if (action === 'to-filter-cat') {
+          state.tryoutPortalCategory = target.getAttribute('data-cat') || 'ALL';
+          state.tryoutPortalPage = 0;
+          state.tryoutPortalIndex = 0;
+          state.tryoutPortalAngle = 0;
+          render();
+        } else if (action === 'to-set-page') {
+          state.tryoutPortalAllInOne = false;
+          state.tryoutPortalPage = Number(target.getAttribute('data-page')) || 0;
+          state.tryoutPortalIndex = 0;
+          state.tryoutPortalAngle = 0;
+          render();
+        } else if (action === 'to-toggle-density') {
+          state.tryoutPortalAllInOne = !state.tryoutPortalAllInOne;
+          state.tryoutPortalPage = 0;
+          state.tryoutPortalIndex = 0;
+          state.tryoutPortalAngle = 0;
+          render();
+        } else if (action === 'to-pick') {
+          rotatePortalTryoutWheelTo(Number(target.getAttribute('data-index')), 0);
+        } else if (action === 'to-prev') {
+          rotatePortalTryoutWheelTo(state.tryoutPortalIndex - 1, 0);
+        } else if (action === 'to-next') {
+          rotatePortalTryoutWheelTo(state.tryoutPortalIndex + 1, 0);
+        } else if (action === 'to-spin-random') {
+          const filtered = getFilteredStudentTryouts();
+          const items = getCurrentWheelSliceItems(filtered).items;
+          if (items.length <= 1) {
+            showToast('Minimal ada 2 paket Try Out pada roda ini untuk diputar acak.', 'info');
+          } else {
+            const uncompleted = items.map(function (it, i) { return { i: i, done: getTryoutLog(it.id).done }; })
+              .filter(function (x) { return !x.done && x.i !== state.tryoutPortalIndex; });
+            let nextIdx;
+            if (uncompleted.length > 0) {
+              nextIdx = uncompleted[Math.floor(Math.random() * uncompleted.length)].i;
+            } else {
+              nextIdx = Math.floor(Math.random() * items.length);
+              if (nextIdx === state.tryoutPortalIndex) nextIdx = (nextIdx + 1) % items.length;
+            }
+            rotatePortalTryoutWheelTo(nextIdx, 3 + Math.floor(Math.random() * 2));
+          }
+        } else if (action === 'to-open-cbt') {
+          markTryoutOpened(id);
+          if (state.tryoutPortalView === 'spin') syncPortalTryoutWheelDOM(false);
+          else render();
+        } else if (action === 'to-toggle-done') {
+          toggleTryoutDone(id);
+          if (state.tryoutPortalView === 'spin') {
+            render();
+          } else {
+            render();
+          }
+        } else if (action === 'admin-to-add') {
+          showTryoutItemModal(null);
+        } else if (action === 'admin-to-edit') {
+          showTryoutItemModal(id);
+        } else if (action === 'admin-to-delete') {
+          state.tryouts = state.tryouts.filter(function (t) { return t.id !== id; });
+          state.tryoutsDirty = true;
+          render();
+        } else if (action === 'admin-to-toggle-active') {
+          const targetTo = state.tryouts.find(function (t) { return t.id === id; });
+          if (targetTo) {
+            targetTo.is_active = targetTo.is_active === false;
+            state.tryoutsDirty = true;
+            render();
+          }
+        } else if (action === 'admin-to-move-up' || action === 'admin-to-move-down') {
+          const idx = state.tryouts.findIndex(function (t) { return t.id === id; });
+          if (idx !== -1 && moveArrayItem(state.tryouts, idx, action === 'admin-to-move-up' ? -1 : 1)) {
+            state.tryouts.forEach(function (t, i) { t.order_number = i + 1; });
+            state.tryoutsDirty = true;
+            render();
+          }
+        } else if (action === 'admin-to-batch-modal') {
+          showTryoutBatchModal();
+        } else if (action === 'admin-to-save-cloud') {
+          saveTryoutsToCloud();
+        } else if (action === 'admin-to-reload-cloud') {
+          loadTryoutsData(true).then(function () { render(); });
+        } else if (action === 'admin-to-preview-student') {
+          state.tryoutAdminPreview = true;
+          render();
+        } else if (action === 'admin-to-exit-preview') {
+          state.tryoutAdminPreview = false;
+          render();
         } else if (action === 'confirm-delete') {
           deleteEntity(target.getAttribute('data-entity'), id);
         }
@@ -4715,6 +5733,53 @@
           state.settingsDirty = true;
           closeModal();
           render();
+        } else if (formType === 'tryout-item') {
+          const rec = normalizeTryoutItem({
+            id: obj.id,
+            order_number: obj.order_number,
+            code: obj.code,
+            title: obj.title,
+            category: obj.category,
+            question_count: obj.question_count,
+            duration_minutes: obj.duration_minutes,
+            cbt_url: obj.cbt_url,
+            review_url: obj.review_url,
+            description: obj.description,
+            is_featured: obj.is_featured === 'on',
+            is_active: obj.is_active === 'on'
+          }, state.tryouts.length);
+          const existIdx = state.tryouts.findIndex(function (t) { return t.id === rec.id; });
+          if (existIdx !== -1) state.tryouts[existIdx] = rec;
+          else state.tryouts.push(rec);
+          sortTryoutsInPlace();
+          state.tryoutsDirty = true;
+          closeModal();
+          render();
+        } else if (formType === 'tryout-batch') {
+          const startNum = Math.max(1, parseInt(obj.start_num, 10) || 1);
+          const endNum = Math.max(startNum, Math.min(startNum + 199, parseInt(obj.end_num, 10) || startNum));
+          const tpl = String(obj.title_tpl || 'Try Out SKD #{N}');
+          for (let num = startNum; num <= endNum; num++) {
+            state.tryouts.push(normalizeTryoutItem({
+              id: 'to-batch-' + Date.now() + '-' + num,
+              order_number: num,
+              code: 'TO ' + num,
+              title: tpl.replace(/\{N\}/g, String(num)),
+              category: obj.category || 'SKD',
+              question_count: obj.question_count || 110,
+              duration_minutes: obj.duration_minutes || 100,
+              cbt_url: '',
+              review_url: '',
+              description: '',
+              is_featured: false,
+              is_active: true
+            }, state.tryouts.length));
+          }
+          sortTryoutsInPlace();
+          state.tryoutsDirty = true;
+          closeModal();
+          showToast((endNum - startNum + 1) + ' slot Try Out berhasil dibuat. Klik "Simpan ke Cloud" setelah mengisi link CBT.', 'success');
+          render();
         }
       });
 
@@ -4748,6 +5813,18 @@
             }
             state.settingsDirty = true;
             updateSettingsDirtyBadge();
+          }
+        } else if (inpType === 'to-search') {
+          const pos = inp.selectionStart;
+          state.tryoutPortalSearch = inp.value;
+          state.tryoutPortalPage = 0;
+          state.tryoutPortalIndex = 0;
+          state.tryoutPortalAngle = 0;
+          render();
+          const reEl = document.querySelector('[data-input="to-search"]');
+          if (reEl) {
+            reEl.focus();
+            try { reEl.setSelectionRange(pos, pos); } catch (err) {}
           }
         }
       });
@@ -4799,6 +5876,22 @@
         }
       });
 
+      document.addEventListener('touchstart', function (e) {
+        const stage = e.target && e.target.closest ? e.target.closest('#brij-to-spin-stage') : null;
+        if (!stage || !e.touches || !e.touches[0]) return;
+        portalToTouchStartX = e.touches[0].clientX;
+        portalToTouchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      document.addEventListener('touchend', function (e) {
+        const stage = e.target && e.target.closest ? e.target.closest('#brij-to-spin-stage') : null;
+        if (!stage || !e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - portalToTouchStartX;
+        const dy = e.changedTouches[0].clientY - portalToTouchStartY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          rotatePortalTryoutWheelTo(state.tryoutPortalIndex + (dx < 0 ? 1 : -1), 0);
+        }
+      }, { passive: true });
+
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
           const modalHost = document.getElementById('brij-modal-host');
@@ -4807,7 +5900,7 @@
           }
         }
       });
-
+      
       // =====================================================================
       // BOOTSTRAP APLIKASI (DENGAN PENANGANAN ERROR AMAN)
       // =====================================================================
@@ -4815,6 +5908,7 @@
         try {
           initPWA();
           await loadSiteSettings(false);
+          await loadTryoutsData(false);
           if (IS_PREVIEW) {
             initPreviewDataIfNeeded();
           } else {
